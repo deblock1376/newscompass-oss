@@ -69,7 +69,7 @@ export default function ArticleCard({
           )}
           <div className="md:col-span-2 p-6">
             <div className="flex items-center space-x-2 mb-3">
-              {article.categories.map((category) => (
+              {(article.categories || []).map((category) => (
                 <Badge
                   key={category}
                   variant="secondary"
@@ -142,7 +142,7 @@ export default function ArticleCard({
       )}
       <div className="p-5">
         <div className="flex items-center space-x-2 mb-3">
-          {article.categories.map((category) => (
+          {(article.categories || []).map((category) => (
             <Badge
               key={category}
               variant="secondary"

@@ -84,6 +84,8 @@ export class MemStorage implements IStorage {
       ...insertSource,
       id,
       createdAt: new Date(),
+      rssUrl: insertSource.rssUrl || null,
+      categories: (insertSource.categories as string[]) || [],
     };
     this.sources.set(id, source);
     return source;
@@ -93,7 +95,11 @@ export class MemStorage implements IStorage {
     const existing = this.sources.get(id);
     if (!existing) return undefined;
 
-    const updated: Source = { ...existing, ...updates };
+    const updated: Source = { 
+      ...existing, 
+      ...updates,
+      categories: (updates.categories as string[]) || (existing.categories as string[]) || []
+    };
     this.sources.set(id, updated);
     return updated;
   }
@@ -121,7 +127,7 @@ export class MemStorage implements IStorage {
 
     if (filters?.categories?.length) {
       articles = articles.filter(article =>
-        article.categories.some(cat => filters.categories!.includes(cat))
+        article.categories && article.categories.some(cat => filters.categories!.includes(cat))
       );
     }
 
@@ -159,6 +165,12 @@ export class MemStorage implements IStorage {
       ...insertArticle,
       id,
       scrapedAt: new Date(),
+      summary: insertArticle.summary || null,
+      content: insertArticle.content || null,
+      sourceId: insertArticle.sourceId || null,
+      categories: (insertArticle.categories as string[]) || [],
+      publishedAt: insertArticle.publishedAt || null,
+      imageUrl: insertArticle.imageUrl || null,
     };
     this.articles.set(id, article);
     return article;

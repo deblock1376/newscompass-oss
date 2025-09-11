@@ -110,7 +110,7 @@ export default function ArticleModal({ article, isOpen, onClose }: ArticleModalP
           <div className="p-6">
             <div className="prose max-w-none">
               <div className="flex flex-wrap gap-2 mb-4">
-                {article.categories.map((category) => (
+                {(article.categories || []).map((category) => (
                   <Badge
                     key={category}
                     variant="secondary"
