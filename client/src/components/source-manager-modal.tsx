@@ -1,0 +1,219 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertSourceSchema, type InsertSource } from "@shared/schema";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface SourceManagerModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const availableCategories = [
+  "Investigative",
+  "Environment", 
+  "Social Justice",
+  "Education",
+  "Healthcare",
+  "Criminal Justice",
+  "Poverty",
+  "Food Security",
+  "Community",
+];
+
+export default function SourceManagerModal({ isOpen, onClose }: SourceManagerModalProps) {
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const form = useForm<InsertSource>({
+    resolver: zodResolver(insertSourceSchema),
+    defaultValues: {
+      name: "",
+      url: "",
+      rssUrl: "",
+      categories: [],
+      isActive: "true",
+    },
+  });
+
+  const createSourceMutation = useMutation({
+    mutationFn: (data: InsertSource) => apiRequest("POST", "/api/sources", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
+      toast({
+        title: "Success",
+        description: "Source added successfully",
+      });
+      handleClose();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add source",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const testConnectionMutation = useMutation({
+    mutationFn: async (url: string) => {
+      const response = await fetch(url, { method: "HEAD", mode: "no-cors" });
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Connection test successful",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Warning",
+        description: "Could not verify connection (this may be due to CORS restrictions)",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleClose = () => {
+    form.reset();
+    setSelectedCategories([]);
+    onClose();
+  };
+
+  const handleCategoryToggle = (category: string) => {
+    const newCategories = selectedCategories.includes(category)
+      ? selectedCategories.filter(c => c !== category)
+      : [...selectedCategories, category];
+    setSelectedCategories(newCategories);
+    form.setValue("categories", newCategories);
+  };
+
+  const handleTestConnection = () => {
+    const url = form.getValues("url");
+    if (url) {
+      testConnectionMutation.mutate(url);
+    } else {
+      toast({
+        title: "Error",
+        description: "Please enter a URL first",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const onSubmit = (data: InsertSource) => {
+    createSourceMutation.mutate({
+      ...data,
+      categories: selectedCategories,
+    });
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden" data-testid="source-manager-modal">
+        <DialogHeader className="flex flex-row items-center justify-between">
+          <DialogTitle>Manage News Sources</DialogTitle>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClose}
+            data-testid="button-close-modal"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </DialogHeader>
+        
+        <div className="overflow-y-auto max-h-[calc(90vh-120px)]">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-1">
+            <div className="space-y-2">
+              <Label htmlFor="name">Source Name</Label>
+              <Input
+                id="name"
+                placeholder="e.g., ProPublica"
+                {...form.register("name")}
+                data-testid="input-source-name"
+              />
+              {form.formState.errors.name && (
+                <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="url">Website URL</Label>
+              <Input
+                id="url"
+                type="url"
+                placeholder="https://www.propublica.org"
+                {...form.register("url")}
+                data-testid="input-source-url"
+              />
+              {form.formState.errors.url && (
+                <p className="text-sm text-destructive">{form.formState.errors.url.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="rssUrl">RSS Feed URL (Optional)</Label>
+              <Input
+                id="rssUrl"
+                type="url"
+                placeholder="https://www.propublica.org/feeds/propublica/main"
+                {...form.register("rssUrl")}
+                data-testid="input-rss-url"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Categories</Label>
+              <div className="flex flex-wrap gap-2">
+                {availableCategories.map((category) => (
+                  <label
+                    key={category}
+                    className="flex items-center space-x-2 cursor-pointer"
+                    data-testid={`category-checkbox-${category.toLowerCase()}`}
+                  >
+                    <Checkbox
+                      checked={selectedCategories.includes(category)}
+                      onCheckedChange={() => handleCategoryToggle(category)}
+                    />
+                    <span className="text-sm">{category}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex space-x-3 pt-4">
+              <Button
+                type="submit"
+                className="flex-1"
+                disabled={createSourceMutation.isPending}
+                data-testid="button-add-source"
+              >
+                {createSourceMutation.isPending ? "Adding..." : "Add Source"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleTestConnection}
+                disabled={testConnectionMutation.isPending}
+                data-testid="button-test-connection"
+              >
+                {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
