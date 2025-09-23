@@ -98,7 +98,7 @@ export default function ArticleGrid({
           href={featuredArticle.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3 block"
+          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3 block break-words hyphens-auto"
           style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
           data-testid={`featured-headline-${featuredArticle.id}`}
         >
@@ -140,7 +140,7 @@ export default function ArticleGrid({
                   href={article.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1 block"
+                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1 block break-words hyphens-auto"
                   data-testid={`article-headline-${article.id}`}
                 >
                   {article.title}
