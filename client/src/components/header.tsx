@@ -52,7 +52,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                   News Compass
                 </h1>
                 <p className="text-xs text-muted-foreground hidden sm:block" data-testid="text-app-subtitle">
-                  Navigate the news that matters
+                  Navigate nonprofit news that matters
                 </p>
               </div>
             </div>
