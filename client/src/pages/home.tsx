@@ -26,7 +26,6 @@ export default function Home() {
   });
 
   const articles = curationData?.articles || [];
-  const editorialSummary = curationData?.summary || "";
   const featuredArticleId = curationData?.featuredArticleId;
 
   const { data: allSources = [], isLoading: sourcesLoading } = useSources();

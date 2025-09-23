@@ -1,8 +1,9 @@
 import { useCuratedArticles } from "@/hooks/use-articles";
 import Header from "@/components/header";
+import SourceManagerModal from "@/components/source-manager-modal";
 import { useState } from "react";
 
-// Safe markdown link renderer - only converts [text](url) to <a> tags
+// Safe markdown link renderer - only converts [text](url) to secure <a> tags with protocol validation
 function renderMarkdownLinks(text: string): string {
   // Escape HTML to prevent XSS
   const escaped = text
@@ -12,10 +13,18 @@ function renderMarkdownLinks(text: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
   
-  // Convert only markdown links [text](url) to safe anchor tags
+  // Convert only markdown links [text](url) to safe anchor tags with protocol validation
   return escaped.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline font-medium">$1</a>'
+    (match, linkText, url) => {
+      // Only allow http: and https: protocols for security
+      const trimmedUrl = url.trim();
+      if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
+        return `<a href="${trimmedUrl}" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline font-medium">${linkText}</a>`;
+      }
+      // Return plain text for invalid protocols
+      return `${linkText}`;
+    }
   );
 }
 
@@ -78,21 +87,13 @@ export default function Summary() {
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
             <div className="p-8">
               <div 
-                className="prose prose-lg max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-foreground prose-li:text-foreground prose-strong:text-foreground"
+                className="text-base leading-relaxed text-foreground"
                 dangerouslySetInnerHTML={{ 
                   __html: renderMarkdownLinks(editorialSummary)
                     .replace(/\n\n/g, '</p><p class="mb-4">')
                     .replace(/^/, '<p class="mb-4">')
                     .replace(/$/, '</p>')
                     .replace(/\n/g, '<br>')
-                    // Convert markdown headers
-                    .replace(/### ([^\n]+)/g, '<h3 class="text-xl font-bold mt-8 mb-4 text-foreground">$1</h3>')
-                    .replace(/## ([^\n]+)/g, '<h2 class="text-2xl font-bold mt-8 mb-4 text-foreground">$1</h2>')
-                    .replace(/# ([^\n]+)/g, '<h1 class="text-3xl font-bold mt-8 mb-4 text-foreground">$1</h1>')
-                    // Convert markdown lists
-                    .replace(/^\* (.+)/gm, '<li class="mb-2">$1</li>')
-                    .replace(/(<li.*<\/li>)/g, '<ul class="list-disc ml-6 mb-4">$1</ul>')
-                    .replace(/(<\/li><li)/g, '</li><li')
                 }}
                 data-testid="editorial-summary-content"
               />
@@ -110,6 +111,12 @@ export default function Summary() {
           </div>
         )}
       </div>
+
+      <SourceManagerModal
+        isOpen={isSourceManagerOpen}
+        onClose={handleCloseSourceManager}
+        data-testid="source-manager-modal"
+      />
     </div>
   );
 }
