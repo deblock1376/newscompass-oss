@@ -104,11 +104,6 @@ export default function ArticleGrid({
         >
           {featuredArticle.title}
         </a>
-        {featuredArticle.summary && (
-          <p className="text-lg text-muted-foreground leading-relaxed mb-3">
-            {featuredArticle.summary}
-          </p>
-        )}
         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
           <span className="font-medium">{getSourceName(featuredArticle)}</span>
           <span>•</span>
