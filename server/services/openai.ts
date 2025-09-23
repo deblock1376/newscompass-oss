@@ -28,6 +28,7 @@ export async function curateArticles(articles: Array<{
   content: string | null;
   publishedAt: Date;
   sourceName: string;
+  sourceUrl?: string;
   categories: string[];
 }>): Promise<CurationResponse> {
   if (articles.length === 0) {
@@ -44,6 +45,7 @@ export async function curateArticles(articles: Array<{
     title: article.title,
     summary: article.summary || '',
     source: article.sourceName,
+    sourceUrl: article.sourceUrl || '',
     publishedAt: article.publishedAt.toISOString(),
     categories: article.categories,
     // Include first 300 chars of content for better analysis
@@ -70,7 +72,13 @@ INSTRUCTIONS:
 2. Assign priority levels: high (80-100), medium (50-79), low (1-49)
 3. Provide brief reasoning for each score focusing on editorial criteria
 4. Identify the most compelling story as the featured article
-5. Write a 2-3 sentence summary that helps readers understand: What key issues are emerging that Americans should be tracking? Why do these stories matter for the country? What should people be watching for next?
+5. Write a comprehensive 400-700 word editorial summary in markdown format that includes:
+   - Overview: What are the major themes emerging from today's stories?
+   - Key Issues: Break down the most important developments Americans should track
+   - National Impact: Why these stories matter for the country
+   - What to Watch: What should readers be following next?
+   - Embed relevant article links using markdown format [Article Title](sourceUrl) throughout the text
+   - Structure with headers, bullets, and clear paragraphs for readability
 
 Respond in JSON format:
 {
@@ -82,7 +90,7 @@ Respond in JSON format:
       "priority": "high"
     }
   ],
-  "summary": "2-3 sentence summary explaining key emerging issues Americans should track and why these stories matter nationally",
+  "summary": "400-700 word comprehensive editorial summary in markdown format with embedded [Article Title](sourceUrl) links, structured with headers and clear sections covering major themes, key issues, national impact, and what to watch next",
   "featuredArticleId": "id_of_most_compelling_story"
 }`;
 

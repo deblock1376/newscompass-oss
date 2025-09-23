@@ -62,6 +62,17 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
 
           {/* Action Buttons */}
           <div className="flex items-center space-x-4">
+            <Link href="/summary">
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden sm:flex items-center space-x-2"
+                data-testid="button-summary"
+              >
+                <Bell className="h-4 w-4" />
+                <span>AI Analysis</span>
+              </Button>
+            </Link>
             <Link href="/admin">
               <Button
                 variant="outline"
