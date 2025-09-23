@@ -162,6 +162,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       rssUrl: insertSource.rssUrl || null,
       categories: (insertSource.categories as string[]) || [],
+      isActive: insertSource.isActive || null,
     };
     this.sources.set(id, source);
     return source;
