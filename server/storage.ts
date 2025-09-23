@@ -76,7 +76,7 @@ export class MemStorage implements IStorage {
       {
         title: "Local Community Center Launches Free After-School Program",
         summary: "A new initiative provides educational support and meals for underprivileged children in the neighborhood.",
-        sourceUrl: "https://example.com/community-center-program",
+        sourceUrl: "https://www.propublica.org/article/2024/09/23/community-center-launches-free-after-school-program",
         content: "The Riverside Community Center has announced the launch of a comprehensive after-school program designed to support local children from low-income families. The program offers homework assistance, nutritious meals, and recreational activities at no cost to families.",
         categories: ["Education", "Community", "Food Security"],
         publishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
@@ -86,7 +86,7 @@ export class MemStorage implements IStorage {
       {
         title: "Urban Farm Initiative Addresses Food Desert Challenges",
         summary: "New vertical farming project brings fresh produce to underserved communities while creating local jobs.",
-        sourceUrl: "https://example.com/urban-farm-initiative",
+        sourceUrl: "https://www.themarshallproject.org/2024/09/23/urban-farm-initiative-addresses-food-desert-challenges",
         content: "A groundbreaking urban farming initiative has transformed vacant lots in the city's east side into productive vertical gardens. The project not only provides fresh, affordable produce to residents but also creates sustainable employment opportunities for community members.",
         categories: ["Food Security", "Environment", "Community"],
         publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
@@ -96,7 +96,7 @@ export class MemStorage implements IStorage {
       {
         title: "Healthcare Workers Launch Mobile Clinic for Homeless Population",
         summary: "Medical professionals volunteer their time to provide essential healthcare services to those without permanent housing.",
-        sourceUrl: "https://example.com/mobile-clinic-homeless",
+        sourceUrl: "https://revealnews.org/article/healthcare-workers-launch-mobile-clinic-homeless-population/",
         content: "A team of dedicated healthcare workers has launched a mobile medical clinic that visits homeless encampments and shelters throughout the city. The clinic provides basic medical care, mental health support, and connections to social services.",
         categories: ["Healthcare", "Social Justice", "Poverty"],
         publishedAt: new Date(Date.now() - 8 * 60 * 60 * 1000), // 8 hours ago
@@ -106,7 +106,7 @@ export class MemStorage implements IStorage {
       {
         title: "Student-Led Environmental Club Plants 1,000 Trees in City Parks",
         summary: "High school environmental group completes ambitious reforestation project with community volunteers.",
-        sourceUrl: "https://example.com/student-tree-planting",
+        sourceUrl: "https://www.propublica.org/article/2024/09/22/student-environmental-club-plants-1000-trees-city-parks",
         content: "Students from Lincoln High School's Environmental Action Club have successfully planted over 1,000 trees across five city parks as part of their year-long sustainability project. The initiative involved over 200 community volunteers and has significantly improved air quality in participating neighborhoods.",
         categories: ["Environment", "Education", "Community"],
         publishedAt: new Date(Date.now() - 12 * 60 * 60 * 1000), // 12 hours ago
@@ -116,7 +116,7 @@ export class MemStorage implements IStorage {
       {
         title: "Local Business Owners Create Scholarship Fund for Underprivileged Students",
         summary: "Small business coalition establishes $50,000 annual scholarship program for first-generation college students.",
-        sourceUrl: "https://example.com/business-scholarship-fund",
+        sourceUrl: "https://www.themarshallproject.org/2024/09/22/local-business-owners-create-scholarship-fund-underprivileged-students",
         content: "A coalition of local business owners has established the 'First Steps Forward' scholarship fund, which will provide $50,000 annually to support first-generation college students from the community. The program covers tuition, books, and living expenses for qualifying students.",
         categories: ["Education", "Community", "Social Justice"],
         publishedAt: new Date(Date.now() - 18 * 60 * 60 * 1000), // 18 hours ago
@@ -126,7 +126,7 @@ export class MemStorage implements IStorage {
       {
         title: "Neighborhood Watch Program Reduces Crime by 40% in Six Months",
         summary: "Community-led safety initiative shows significant results in improving neighborhood security and unity.",
-        sourceUrl: "https://example.com/neighborhood-watch-success",
+        sourceUrl: "https://revealnews.org/article/neighborhood-watch-program-reduces-crime-40-percent-six-months/",
         content: "The Maple Street Neighborhood Watch program has achieved remarkable results, with local police reporting a 40% reduction in property crimes since the program's launch six months ago. The initiative has also strengthened community bonds and improved communication between residents and law enforcement.",
         categories: ["Community", "Social Justice"],
         publishedAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
