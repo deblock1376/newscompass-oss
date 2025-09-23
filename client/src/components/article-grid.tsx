@@ -62,16 +62,6 @@ export default function ArticleGrid({
     );
   }
 
-  if (articles.length === 0) {
-    return (
-      <div className="text-center py-8" data-testid="article-grid-empty">
-        <p className="text-muted-foreground text-sm">
-          No articles found. Try adjusting your search terms.
-        </p>
-      </div>
-    );
-  }
-
   // Get the featured article (by ID if specified, otherwise first one) and remaining articles
   const featuredArticle = featuredArticleId 
     ? articles.find(article => article.id === featuredArticleId) || articles[0]
@@ -93,12 +83,12 @@ export default function ArticleGrid({
   return (
     <div data-testid="article-grid">
       {/* Large Featured Headline */}
-      <div className="mb-8 pb-6 border-b-2 border-border">
+      <div className="mb-8 pb-6 border-b-2 leaf-divider">
         <a 
           href={featuredArticle.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3 block break-words hyphens-auto"
+          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-3 block break-words hyphens-auto transition-colors duration-200"
           style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
           data-testid={`featured-headline-${featuredArticle.id}`}
         >
@@ -111,7 +101,7 @@ export default function ArticleGrid({
           {featuredArticle.categories && featuredArticle.categories.length > 0 && (
             <>
               <span>•</span>
-              <span>{featuredArticle.categories[0]}</span>
+              <span className="eco-badge">{featuredArticle.categories[0]}</span>
             </>
           )}
           {featuredArticle.curationPriority === 'high' && (
@@ -130,18 +120,18 @@ export default function ArticleGrid({
         {columns.map((columnArticles, columnIndex) => (
           <div key={columnIndex} className="space-y-4">
             {columnArticles.map((article) => (
-              <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0">
+              <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
                 <a 
                   href={article.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1 block break-words hyphens-auto"
+                  className="text-sm font-medium text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-1 block break-words hyphens-auto transition-colors duration-200"
                   data-testid={`article-headline-${article.id}`}
                 >
                   {article.title}
                 </a>
                 {article.summary && (
-                  <p className="text-xs text-muted-foreground leading-relaxed mb-1 line-clamp-2">
+                  <p className="text-sm leading-relaxed text-muted-foreground mb-1 line-clamp-3">
                     {article.summary}
                   </p>
                 )}
@@ -159,7 +149,7 @@ export default function ArticleGrid({
                     {article.categories && article.categories.length > 0 && (
                       <>
                         <span>•</span>
-                        <span>{article.categories[0]}</span>
+                        <span className="eco-badge">{article.categories[0]}</span>
                       </>
                     )}
                   </div>

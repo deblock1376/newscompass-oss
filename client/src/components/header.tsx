@@ -1,4 +1,4 @@
-import { Plus, Bell, Menu, Settings } from "lucide-react";
+import { Plus, Bell, Menu, Settings, Leaf } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -38,14 +38,14 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-50 glass-effect border-b border-border" data-testid="header">
+    <header className="sticky top-0 z-50 glass-effect eco-bg border-b-2 border-border" data-testid="header">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo and Brand */}
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <i className="fas fa-newspaper text-primary-foreground text-sm"></i>
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-600 to-emerald-500 text-white flex items-center justify-center shadow-md">
+                <Leaf className="h-4 w-4" />
               </div>
               <div>
                 <h1 className="font-bold text-xl text-foreground" data-testid="text-app-title">
@@ -66,7 +66,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden sm:flex items-center space-x-2"
+                className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 data-testid="button-summary"
               >
                 <Bell className="h-4 w-4" />
@@ -77,7 +77,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden sm:flex items-center space-x-2"
+                className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 data-testid="button-admin"
               >
                 <Settings className="h-4 w-4" />
@@ -86,7 +86,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             </Link>
             
             <Button
-              className="hidden sm:flex items-center space-x-2"
+              className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               onClick={onOpenSourceManager}
               data-testid="button-add-source"
             >
@@ -97,7 +97,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             <Button
               variant="outline"
               size="sm"
-              className="hidden sm:flex items-center space-x-2"
+              className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               onClick={handleScrapeClick}
               disabled={scrapeMutation.isPending}
               data-testid="button-scrape"

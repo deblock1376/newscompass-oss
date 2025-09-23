@@ -70,7 +70,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background" data-testid="home-page">
+    <div className="min-h-screen bg-background eco-bg" data-testid="home-page">
       <Header 
         onOpenSourceManager={handleOpenSourceManager}
         data-testid="header"
@@ -96,7 +96,7 @@ export default function Home() {
               <input
                 type="text"
                 placeholder="Search articles, topics, or sources..."
-                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent focus-visible:ring-offset-2"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
                 data-testid="input-search"

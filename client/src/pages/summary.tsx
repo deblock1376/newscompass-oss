@@ -20,7 +20,7 @@ function renderMarkdownLinks(text: string): string {
       // Only allow http: and https: protocols for security
       const trimmedUrl = url.trim();
       if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
-        return `<a href="${trimmedUrl}" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline font-medium">${linkText}</a>`;
+        return `<a href="${trimmedUrl}" target="_blank" rel="noopener noreferrer nofollow" class="text-primary hover:brightness-110 underline font-medium underline-offset-2 transition-all duration-200">${linkText}</a>`;
       }
       // Return plain text for invalid protocols
       return `${linkText}`;
@@ -45,7 +45,7 @@ export default function Summary() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background" data-testid="summary-page">
+      <div className="min-h-screen bg-background eco-bg" data-testid="summary-page">
         <Header onOpenSourceManager={handleOpenSourceManager} />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse space-y-4">
@@ -63,14 +63,14 @@ export default function Summary() {
   }
 
   return (
-    <div className="min-h-screen bg-background" data-testid="summary-page">
+    <div className="min-h-screen bg-background eco-bg" data-testid="summary-page">
       <Header onOpenSourceManager={handleOpenSourceManager} />
       
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8">
           <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-green-600 to-emerald-500 rounded-xl flex items-center justify-center shadow-md">
               <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
@@ -84,19 +84,21 @@ export default function Summary() {
 
         {/* Editorial Summary Content */}
         {editorialSummary ? (
-          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
+          <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
             <div className="p-8">
-              <div 
-                className="text-base leading-relaxed text-foreground"
-                dangerouslySetInnerHTML={{ 
-                  __html: renderMarkdownLinks(editorialSummary)
-                    .replace(/\n\n/g, '</p><p class="mb-4">')
-                    .replace(/^/, '<p class="mb-4">')
-                    .replace(/$/, '</p>')
-                    .replace(/\n/g, '<br>')
-                }}
-                data-testid="editorial-summary-content"
-              />
+              <div className="max-w-[65ch] mx-auto">
+                <div 
+                  className="prose-like text-base leading-relaxed text-foreground"
+                  dangerouslySetInnerHTML={{ 
+                    __html: renderMarkdownLinks(editorialSummary)
+                      .replace(/\n\n/g, '</p><p class="mb-4">')
+                      .replace(/^/, '<p class="mb-4">')
+                      .replace(/$/, '</p>')
+                      .replace(/\n/g, '<br>')
+                  }}
+                  data-testid="editorial-summary-content"
+                />
+              </div>
             </div>
           </div>
         ) : (
