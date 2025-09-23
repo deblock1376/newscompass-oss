@@ -1,19 +1,15 @@
-import { useState, useCallback } from "react";
-import { Search, Plus, Bell, Menu } from "lucide-react";
+import { Plus, Bell, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 interface HeaderProps {
-  onSearch: (query: string) => void;
   onOpenSourceManager: () => void;
 }
 
-export default function Header({ onSearch, onOpenSourceManager }: HeaderProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+export default function Header({ onOpenSourceManager }: HeaderProps) {
   const isMobile = useIsMobile();
   const { toast } = useToast();
 
@@ -34,11 +30,6 @@ export default function Header({ onSearch, onOpenSourceManager }: HeaderProps) {
     },
   });
 
-  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const query = e.target.value;
-    setSearchQuery(query);
-    onSearch(query);
-  }, [onSearch]);
 
   const handleScrapeClick = () => {
     scrapeMutation.mutate();
@@ -65,22 +56,7 @@ export default function Header({ onSearch, onOpenSourceManager }: HeaderProps) {
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="flex-1 max-w-2xl mx-8 hidden md:block">
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <Input
-                type="text"
-                placeholder="Search articles, topics, or sources..."
-                className="w-full pl-10"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                data-testid="input-search"
-              />
-            </div>
-          </div>
+          <div className="flex-1"></div>
 
           {/* Action Buttons */}
           <div className="flex items-center space-x-4">
@@ -126,24 +102,6 @@ export default function Header({ onSearch, onOpenSourceManager }: HeaderProps) {
         </div>
       </nav>
 
-      {/* Mobile Search */}
-      {isMobile && (
-        <div className="md:hidden px-4 pb-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <Input
-              type="text"
-              placeholder="Search articles..."
-              className="w-full pl-10"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              data-testid="input-mobile-search"
-            />
-          </div>
-        </div>
-      )}
     </header>
   );
 }

@@ -52,7 +52,6 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background" data-testid="home-page">
       <Header 
-        onSearch={handleSearch}
         onOpenSourceManager={handleOpenSourceManager}
         data-testid="header"
       />
@@ -65,6 +64,22 @@ export default function Home() {
           onArticleSelect={handleArticleSelect}
           data-testid="article-grid"
         />
+      </div>
+
+      {/* Bottom Search Bar */}
+      <div className="bg-background border-t border-border py-4">
+        <div className="max-w-2xl mx-auto px-4">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search articles, topics, or sources..."
+              className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+              value={searchQuery}
+              onChange={(e) => handleSearch(e.target.value)}
+              data-testid="input-search"
+            />
+          </div>
+        </div>
       </div>
 
       {selectedArticle && (
