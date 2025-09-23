@@ -1,5 +1,6 @@
 import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
+import { useSources } from "@/hooks/use-sources";
 
 interface ArticleGridProps {
   articles: Article[];
@@ -14,9 +15,17 @@ export default function ArticleGrid({
   viewMode,
   onArticleSelect,
 }: ArticleGridProps) {
+  const { data: sources = [] } = useSources();
+  
   const formatDate = (date: Date | null) => {
     if (!date) return "";
     return formatDistanceToNow(new Date(date), { addSuffix: true });
+  };
+  
+  const getSourceName = (sourceId: string | null) => {
+    if (!sourceId) return "Unknown Source";
+    const source = sources.find(s => s.id === sourceId);
+    return source?.name || "Unknown Source";
   };
 
   if (isLoading) {
@@ -42,7 +51,20 @@ export default function ArticleGrid({
     );
   }
 
-  // Split articles into columns for better layout
+  if (articles.length === 0) {
+    return (
+      <div className="text-center py-8" data-testid="article-grid-empty">
+        <p className="text-muted-foreground text-sm">
+          No articles found. Try adjusting your search terms.
+        </p>
+      </div>
+    );
+  }
+
+  // Get the featured article (first one) and remaining articles
+  const [featuredArticle, ...remainingArticles] = articles;
+  
+  // Split remaining articles into columns for better layout
   const splitIntoColumns = (articles: Article[], columnCount: number) => {
     const columns: Article[][] = Array(columnCount).fill(null).map(() => []);
     articles.forEach((article, index) => {
@@ -51,10 +73,39 @@ export default function ArticleGrid({
     return columns;
   };
 
-  const columns = splitIntoColumns(articles, 3);
+  const columns = splitIntoColumns(remainingArticles, 3);
 
   return (
     <div data-testid="article-grid">
+      {/* Large Featured Headline */}
+      <div className="mb-8 pb-6 border-b-2 border-border">
+        <h1 
+          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3"
+          style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
+          onClick={() => onArticleSelect(featuredArticle)}
+          data-testid={`featured-headline-${featuredArticle.id}`}
+        >
+          {featuredArticle.title}
+        </h1>
+        {featuredArticle.summary && (
+          <p className="text-lg text-muted-foreground leading-relaxed mb-3">
+            {featuredArticle.summary}
+          </p>
+        )}
+        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+          <span className="font-medium">{getSourceName(featuredArticle.sourceId)}</span>
+          <span>•</span>
+          <span>{formatDate(featuredArticle.publishedAt)}</span>
+          {featuredArticle.categories && featuredArticle.categories.length > 0 && (
+            <>
+              <span>•</span>
+              <span>{featuredArticle.categories[0]}</span>
+            </>
+          )}
+        </div>
+      </div>
+      
+      {/* Three Column Layout for Remaining Articles */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {columns.map((columnArticles, columnIndex) => (
           <div key={columnIndex} className="space-y-4">
@@ -73,10 +124,16 @@ export default function ArticleGrid({
                   </p>
                 )}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{formatDate(article.publishedAt)}</span>
-                  {article.categories && article.categories.length > 0 && (
-                    <span className="text-xs">{article.categories[0]}</span>
-                  )}
+                  <span className="font-medium">{getSourceName(article.sourceId)}</span>
+                  <div className="flex items-center space-x-2">
+                    <span>{formatDate(article.publishedAt)}</span>
+                    {article.categories && article.categories.length > 0 && (
+                      <>
+                        <span>•</span>
+                        <span>{article.categories[0]}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

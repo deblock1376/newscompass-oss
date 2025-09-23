@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface HeaderProps {
   onOpenSourceManager: () => void;
+  'data-testid'?: string;
 }
 
 export default function Header({ onOpenSourceManager }: HeaderProps) {
