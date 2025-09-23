@@ -1,4 +1,5 @@
-import { Plus, Bell, Menu } from "lucide-react";
+import { Plus, Bell, Menu, Settings } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMutation } from "@tanstack/react-query";
@@ -61,6 +62,18 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
 
           {/* Action Buttons */}
           <div className="flex items-center space-x-4">
+            <Link href="/admin">
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden sm:flex items-center space-x-2"
+                data-testid="button-admin"
+              >
+                <Settings className="h-4 w-4" />
+                <span>Admin</span>
+              </Button>
+            </Link>
+            
             <Button
               className="hidden sm:flex items-center space-x-2"
               onClick={onOpenSourceManager}
