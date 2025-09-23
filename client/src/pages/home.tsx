@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
@@ -7,7 +7,8 @@ import { useArticles } from "@/hooks/use-articles";
 import { useSources } from "@/hooks/use-sources";
 import { type Article } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Filter, Settings } from "lucide-react";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -24,7 +25,21 @@ export default function Home() {
     sourceIds: selectedSources,
   });
 
-  const { data: sources = [] } = useSources();
+  const { data: allSources = [], isLoading: sourcesLoading } = useSources();
+  
+  // Filter to only show active sources in dropdown
+  const activeSources = allSources.filter(source => source.isActive === "true").sort((a, b) => a.name.localeCompare(b.name));
+  
+  // Reset selected source if it's no longer active or doesn't exist
+  useEffect(() => {
+    if (selectedSources.length === 1) {
+      const selectedSourceId = selectedSources[0];
+      const selectedSourceExists = activeSources.find(source => source.id === selectedSourceId);
+      if (!selectedSourceExists) {
+        handleSourceFilter([]); // Reset to "All Sources"
+      }
+    }
+  }, [activeSources, selectedSources]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -90,34 +105,46 @@ export default function Home() {
             {/* Source Filter Dropdown */}
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
-              <Select
-                value={selectedSources.length === 1 ? selectedSources[0] : "all"}
-                onValueChange={(value) => {
-                  if (value === "all") {
-                    handleSourceFilter([]);
-                  } else {
-                    handleSourceFilter([value]);
-                  }
-                }}
-              >
-                <SelectTrigger className="w-48" data-testid="select-source-filter">
-                  <SelectValue placeholder="Filter by source" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" data-testid="source-option-all">
-                    All Sources
-                  </SelectItem>
-                  {sources.map((source) => (
-                    <SelectItem 
-                      key={source.id} 
-                      value={source.id} 
-                      data-testid={`source-option-${source.id}`}
-                    >
-                      {source.name}
+              <div className="flex items-center gap-1">
+                <Select
+                  value={selectedSources.length === 1 ? selectedSources[0] : "all"}
+                  onValueChange={(value) => {
+                    if (value === "all") {
+                      handleSourceFilter([]);
+                    } else {
+                      handleSourceFilter([value]);
+                    }
+                  }}
+                  disabled={sourcesLoading}
+                >
+                  <SelectTrigger className="w-48" data-testid="select-source-filter">
+                    <SelectValue placeholder={sourcesLoading ? "Loading sources..." : "Filter by source"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" data-testid="source-option-all">
+                      All Sources ({activeSources.length})
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    {activeSources.map((source) => (
+                      <SelectItem 
+                        key={source.id} 
+                        value={source.id} 
+                        data-testid={`source-option-${source.id}`}
+                      >
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsSourceManagerOpen(true)}
+                  className="px-2"
+                  data-testid="button-manage-sources"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </div>
