@@ -19,6 +19,10 @@ localPort = 36375
 externalPort = 3002
 
 [[ports]]
+localPort = 43573
+externalPort = 3000
+
+[[ports]]
 localPort = 44285
 externalPort = 3001
 
@@ -26,7 +30,7 @@ externalPort = 3001
 PORT = "5000"
 
 [agent]
-integrations = ["javascript_mem_db:1.0.0", "javascript_database:1.0.0"]
+integrations = ["javascript_mem_db:1.0.0", "javascript_database:1.0.0", "javascript_openai:1.0.0"]
 
 [workflows]
 runButton = "Project"
