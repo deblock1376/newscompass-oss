@@ -3,7 +3,7 @@ import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
 import SourceManagerModal from "@/components/source-manager-modal";
-import { useArticles, useCuratedArticles } from "@/hooks/use-articles";
+import { useArticles } from "@/hooks/use-articles";
 import { useSources } from "@/hooks/use-sources";
 import { type Article } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,14 +19,11 @@ export default function Home() {
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
 
-  const { data: curationData, isLoading } = useCuratedArticles({
+  const { data: articles = [], isLoading } = useArticles({
     search: searchQuery,
     categories: selectedCategories,
     sourceIds: selectedSources,
   });
-
-  const articles = curationData?.articles || [];
-  const featuredArticleId = curationData?.featuredArticleId;
 
   const { data: allSources = [], isLoading: sourcesLoading } = useSources();
   
@@ -86,7 +83,6 @@ export default function Home() {
           isLoading={isLoading}
           viewMode={viewMode}
           onArticleSelect={handleArticleSelect}
-          featuredArticleId={featuredArticleId}
           data-testid="article-grid"
         />
       </div>
