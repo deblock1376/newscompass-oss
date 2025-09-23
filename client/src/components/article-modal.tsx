@@ -4,43 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Share2, Bookmark, ExternalLink, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { useState } from "react";
-
-// Enhanced image component for modal with loading states
-function ModalImage({ src, alt, className, ...props }: { src: string; alt: string; className?: string; [key: string]: any }) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-
-  if (hasError) {
-    return (
-      <div className="w-full bg-muted rounded-lg flex items-center justify-center py-12">
-        <div className="text-center text-muted-foreground">
-          <div className="text-sm">Image could not be loaded</div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative overflow-hidden rounded-lg bg-muted">
-      {isLoading && (
-        <div className="absolute inset-0 bg-muted animate-pulse" />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        className={`${className} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
-        loading="eager"
-        onLoad={() => setIsLoading(false)}
-        onError={() => {
-          setIsLoading(false);
-          setHasError(true);
-        }}
-        {...props}
-      />
-    </div>
-  );
-}
 
 interface ArticleModalProps {
   article: Article;
@@ -171,16 +134,12 @@ export default function ArticleModal({ article, isOpen, onClose }: ArticleModalP
               </div>
               
               {article.imageUrl && (
-                <div className="mb-6">
-                  <div className="aspect-[16/9] w-full">
-                    <ModalImage
-                      src={article.imageUrl}
-                      alt={article.title}
-                      className="w-full h-full object-cover"
-                      data-testid="img-article"
-                    />
-                  </div>
-                </div>
+                <img
+                  src={article.imageUrl}
+                  alt={article.title}
+                  className="w-full h-64 object-cover rounded-lg mb-6"
+                  data-testid="img-article"
+                />
               )}
               
               <div className="text-foreground leading-relaxed space-y-4" data-testid="text-article-content">

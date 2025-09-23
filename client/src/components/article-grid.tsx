@@ -1,74 +1,6 @@
 import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { useSources } from "@/hooks/use-sources";
-import { useState } from "react";
-
-// Image components with loading and error states
-function FeaturedImage({ src, alt, className, ...props }: { src: string; alt: string; className?: string; [key: string]: any }) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-
-  if (hasError) {
-    return (
-      <div className={`${className} bg-muted flex items-center justify-center`}>
-        <div className="text-muted-foreground text-sm">Image unavailable</div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {isLoading && (
-        <div className={`${className} bg-muted animate-pulse`} />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        className={`${className} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
-        loading="eager"
-        onLoad={() => setIsLoading(false)}
-        onError={() => {
-          setIsLoading(false);
-          setHasError(true);
-        }}
-        {...props}
-      />
-    </>
-  );
-}
-
-function ThumbnailImage({ src, alt, className, ...props }: { src: string; alt: string; className?: string; [key: string]: any }) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-
-  if (hasError) {
-    return (
-      <div className={`${className} bg-muted flex items-center justify-center`}>
-        <div className="text-muted-foreground text-xs">No image</div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {isLoading && (
-        <div className={`${className} bg-muted animate-pulse`} />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        className={`${className} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
-        loading="lazy"
-        onLoad={() => setIsLoading(false)}
-        onError={() => {
-          setIsLoading(false);
-          setHasError(true);
-        }}
-        {...props}
-      />
-    </>
-  );
-}
 
 interface CuratedArticle extends Article {
   sourceName?: string;
@@ -152,26 +84,16 @@ export default function ArticleGrid({
     <div data-testid="article-grid">
       {/* Large Featured Headline */}
       <div className="mb-8 pb-6 border-b-2 leaf-divider">
-        {featuredArticle.imageUrl && (
-          <div className="mb-6 relative overflow-hidden rounded-lg bg-muted">
-            <div className="aspect-[16/9] relative">
-              <FeaturedImage 
-                src={featuredArticle.imageUrl} 
-                alt={featuredArticle.title}
-                className="w-full h-full object-cover"
-                data-testid={`img-featured-${featuredArticle.id}`}
-              />
-            </div>
-          </div>
-        )}
-        <button 
-          onClick={() => onArticleSelect(featuredArticle)}
-          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-3 block break-words hyphens-auto transition-colors duration-200 text-left w-full border-none bg-transparent p-0"
+        <a 
+          href={featuredArticle.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-3 block break-words hyphens-auto transition-colors duration-200"
           style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
           data-testid={`featured-headline-${featuredArticle.id}`}
         >
           {featuredArticle.title}
-        </button>
+        </a>
         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
           <span className="font-medium">{getSourceName(featuredArticle)}</span>
           <span>•</span>
@@ -199,34 +121,20 @@ export default function ArticleGrid({
           <div key={columnIndex} className="space-y-4">
             {columnArticles.map((article) => (
               <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
-                <div className="flex gap-3 mb-2">
-                  {article.imageUrl && (
-                    <div className="flex-shrink-0">
-                      <div className="w-20 h-20 relative overflow-hidden rounded-md bg-muted">
-                        <ThumbnailImage 
-                          src={article.imageUrl} 
-                          alt={article.title}
-                          className="w-full h-full object-cover"
-                          data-testid={`img-thumb-${article.id}`}
-                        />
-                      </div>
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <button 
-                      onClick={() => onArticleSelect(article)}
-                      className="text-sm font-medium text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-1 block break-words hyphens-auto transition-colors duration-200 text-left w-full border-none bg-transparent p-0"
-                      data-testid={`article-headline-${article.id}`}
-                    >
-                      {article.title}
-                    </button>
-                    {article.summary && (
-                      <p className="text-sm leading-relaxed text-muted-foreground mb-1 line-clamp-2">
-                        {article.summary}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <a 
+                  href={article.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-1 block break-words hyphens-auto transition-colors duration-200"
+                  data-testid={`article-headline-${article.id}`}
+                >
+                  {article.title}
+                </a>
+                {article.summary && (
+                  <p className="text-sm leading-relaxed text-muted-foreground mb-1 line-clamp-3">
+                    {article.summary}
+                  </p>
+                )}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center space-x-2">
                     <span className="font-medium">{getSourceName(article)}</span>
