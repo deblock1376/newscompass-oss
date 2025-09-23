@@ -4,7 +4,10 @@ import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useArticles } from "@/hooks/use-articles";
+import { useSources } from "@/hooks/use-sources";
 import { type Article } from "@shared/schema";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Filter } from "lucide-react";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -20,6 +23,8 @@ export default function Home() {
     categories: selectedCategories,
     sourceIds: selectedSources,
   });
+
+  const { data: sources = [] } = useSources();
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -66,18 +71,54 @@ export default function Home() {
         />
       </div>
 
-      {/* Bottom Search Bar */}
+      {/* Bottom Search Bar and Filters */}
       <div className="bg-background border-t border-border py-4">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search articles, topics, or sources..."
-              className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-              value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}
-              data-testid="input-search"
-            />
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+            {/* Search Input */}
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                placeholder="Search articles, topics, or sources..."
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                data-testid="input-search"
+              />
+            </div>
+            
+            {/* Source Filter Dropdown */}
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <Select
+                value={selectedSources.length === 1 ? selectedSources[0] : "all"}
+                onValueChange={(value) => {
+                  if (value === "all") {
+                    handleSourceFilter([]);
+                  } else {
+                    handleSourceFilter([value]);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-48" data-testid="select-source-filter">
+                  <SelectValue placeholder="Filter by source" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" data-testid="source-option-all">
+                    All Sources
+                  </SelectItem>
+                  {sources.map((source) => (
+                    <SelectItem 
+                      key={source.id} 
+                      value={source.id} 
+                      data-testid={`source-option-${source.id}`}
+                    >
+                      {source.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </div>
