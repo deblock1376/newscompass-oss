@@ -1,7 +1,5 @@
-import ArticleCard from "./article-card";
 import { type Article } from "@shared/schema";
-import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 
 interface ArticleGridProps {
   articles: Article[];
@@ -16,24 +14,18 @@ export default function ArticleGrid({
   viewMode,
   onArticleSelect,
 }: ArticleGridProps) {
+  const formatDate = (date: Date | null) => {
+    if (!date) return "";
+    return formatDistanceToNow(new Date(date), { addSuffix: true });
+  };
+
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6" data-testid="article-grid-loading">
-        {[...Array(6)].map((_, i) => (
-          <div
-            key={i}
-            className="bg-card rounded-lg border border-border overflow-hidden animate-pulse"
-          >
-            <div className="w-full h-48 bg-muted"></div>
-            <div className="p-5 space-y-3">
-              <div className="flex space-x-2">
-                <div className="h-5 bg-muted rounded-full w-16"></div>
-                <div className="h-5 bg-muted rounded-full w-20"></div>
-              </div>
-              <div className="h-6 bg-muted rounded w-3/4"></div>
-              <div className="h-4 bg-muted rounded w-full"></div>
-              <div className="h-4 bg-muted rounded w-2/3"></div>
-            </div>
+      <div className="space-y-2" data-testid="article-grid-loading">
+        {[...Array(12)].map((_, i) => (
+          <div key={i} className="animate-pulse">
+            <div className="h-4 bg-muted rounded w-3/4 mb-1"></div>
+            <div className="h-3 bg-muted rounded w-1/2"></div>
           </div>
         ))}
       </div>
@@ -42,48 +34,54 @@ export default function ArticleGrid({
 
   if (articles.length === 0) {
     return (
-      <div className="text-center py-12" data-testid="article-grid-empty">
-        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-          <i className="fas fa-newspaper text-muted-foreground text-xl"></i>
-        </div>
-        <h3 className="text-lg font-semibold text-foreground mb-2">No articles found</h3>
-        <p className="text-muted-foreground">
-          Try adjusting your filters or search terms to find more articles.
+      <div className="text-center py-8" data-testid="article-grid-empty">
+        <p className="text-muted-foreground text-sm">
+          No articles found. Try adjusting your filters or search terms.
         </p>
       </div>
     );
   }
 
-  const handleLoadMore = () => {
-    // This would typically trigger loading more articles
-    console.log("Load more articles");
+  // Split articles into columns for better layout
+  const splitIntoColumns = (articles: Article[], columnCount: number) => {
+    const columns: Article[][] = Array(columnCount).fill(null).map(() => []);
+    articles.forEach((article, index) => {
+      columns[index % columnCount].push(article);
+    });
+    return columns;
   };
+
+  const columns = splitIntoColumns(articles, 3);
 
   return (
     <div data-testid="article-grid">
-      <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-6" : "space-y-4"}>
-        {articles.map((article, index) => (
-          <ArticleCard
-            key={article.id}
-            article={article}
-            onClick={() => onArticleSelect(article)}
-            isFeatured={index === 0 && viewMode === "grid"}
-            viewMode={viewMode}
-            data-testid={`article-card-${article.id}`}
-          />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {columns.map((columnArticles, columnIndex) => (
+          <div key={columnIndex} className="space-y-4">
+            {columnArticles.map((article) => (
+              <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0">
+                <h3 
+                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1"
+                  onClick={() => onArticleSelect(article)}
+                  data-testid={`article-headline-${article.id}`}
+                >
+                  {article.title}
+                </h3>
+                {article.summary && (
+                  <p className="text-xs text-muted-foreground leading-relaxed mb-1 line-clamp-2">
+                    {article.summary}
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{formatDate(article.publishedAt)}</span>
+                  {article.categories && article.categories.length > 0 && (
+                    <span className="text-xs">{article.categories[0]}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         ))}
-      </div>
-
-      {/* Load More */}
-      <div className="text-center mt-8">
-        <Button
-          onClick={handleLoadMore}
-          className="px-6 py-3"
-          data-testid="button-load-more"
-        >
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Load More Articles
-        </Button>
       </div>
     </div>
   );
