@@ -77,19 +77,8 @@ export default function Home() {
       />
       
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-
-        <ArticleGrid 
-          articles={articles}
-          isLoading={isLoading}
-          viewMode={viewMode}
-          onArticleSelect={handleArticleSelect}
-          data-testid="article-grid"
-        />
-      </div>
-
-      {/* Bottom Search Bar and Filters */}
-      <div className="bg-background border-t border-border py-4">
-        <div className="max-w-4xl mx-auto px-4">
+        {/* Search Bar and Filters */}
+        <div className="mb-6">
           <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
             {/* Search Input */}
             <div className="flex-1 relative">
@@ -149,6 +138,14 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        <ArticleGrid 
+          articles={articles}
+          isLoading={isLoading}
+          viewMode={viewMode}
+          onArticleSelect={handleArticleSelect}
+          data-testid="article-grid"
+        />
       </div>
 
       {selectedArticle && (
