@@ -127,18 +127,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       console.log('Articles with source names ready');
 
-      // Use fallback scoring for now to test
-      console.log('Using fallback scoring...');
-      const curationResult = {
-        articles: articlesWithSourceNames.map((article, index) => ({
-          id: article.id,
-          score: Math.max(1, 100 - (index * 5)), // Score based on order
-          reasoning: 'Fallback scoring by recency',
-          priority: (index < 3 ? 'high' : index < 10 ? 'medium' : 'low') as 'high' | 'medium' | 'low'
-        })),
-        summary: 'Articles ranked by publication date (testing mode)',
-        featuredArticleId: articlesWithSourceNames[0]?.id || null
-      };
+      // Curate articles using ChatGPT
+      console.log('Calling ChatGPT for curation...');
+      let curationResult;
+      try {
+        curationResult = await curateArticles(
+          articlesWithSourceNames.map(article => ({
+            id: article.id,
+            title: article.title,
+            summary: article.summary,
+            content: article.content,
+            publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+            sourceName: article.sourceName,
+            categories: article.categories || []
+          }))
+        );
+        console.log('ChatGPT curation completed successfully');
+      } catch (curationError) {
+        console.error('ChatGPT curation failed, using fallback:', curationError);
+        // Fallback: simple score based on recency and source
+        curationResult = {
+          articles: articlesWithSourceNames.map((article, index) => ({
+            id: article.id,
+            score: Math.max(1, 100 - (index * 5)), // Score based on order
+            reasoning: 'Fallback scoring by recency (OpenAI unavailable)',
+            priority: (index < 3 ? 'high' : index < 10 ? 'medium' : 'low') as 'high' | 'medium' | 'low'
+          })),
+          summary: 'Articles ranked by publication date (ChatGPT curation unavailable)',
+          featuredArticleId: articlesWithSourceNames[0]?.id || null
+        };
+      }
 
       // Sort articles by curation score
       const sortedArticles = articlesWithSourceNames
