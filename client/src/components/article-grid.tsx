@@ -79,14 +79,16 @@ export default function ArticleGrid({
     <div data-testid="article-grid">
       {/* Large Featured Headline */}
       <div className="mb-8 pb-6 border-b-2 border-border">
-        <h1 
-          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3"
+        <a 
+          href={featuredArticle.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground hover:text-primary cursor-pointer leading-tight mb-3 block"
           style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
-          onClick={() => onArticleSelect(featuredArticle)}
           data-testid={`featured-headline-${featuredArticle.id}`}
         >
           {featuredArticle.title}
-        </h1>
+        </a>
         {featuredArticle.summary && (
           <p className="text-lg text-muted-foreground leading-relaxed mb-3">
             {featuredArticle.summary}
@@ -111,13 +113,15 @@ export default function ArticleGrid({
           <div key={columnIndex} className="space-y-4">
             {columnArticles.map((article) => (
               <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0">
-                <h3 
-                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1"
-                  onClick={() => onArticleSelect(article)}
+                <a 
+                  href={article.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-foreground hover:text-primary cursor-pointer leading-tight mb-1 block"
                   data-testid={`article-headline-${article.id}`}
                 >
                   {article.title}
-                </h3>
+                </a>
                 {article.summary && (
                   <p className="text-xs text-muted-foreground leading-relaxed mb-1 line-clamp-2">
                     {article.summary}
