@@ -70,7 +70,7 @@ INSTRUCTIONS:
 2. Assign priority levels: high (80-100), medium (50-79), low (1-49)
 3. Provide brief reasoning for each score focusing on editorial criteria
 4. Identify the most compelling story as the featured article
-5. Write a 2-sentence editorial summary of the current news landscape
+5. Write a 2-3 sentence summary that helps readers understand: What key issues are emerging that Americans should be tracking? Why do these stories matter for the country? What should people be watching for next?
 
 Respond in JSON format:
 {
@@ -82,7 +82,7 @@ Respond in JSON format:
       "priority": "high"
     }
   ],
-  "summary": "Two-sentence editorial summary of current news themes",
+  "summary": "2-3 sentence summary explaining key emerging issues Americans should track and why these stories matter nationally",
   "featuredArticleId": "id_of_most_compelling_story"
 }`;
 
