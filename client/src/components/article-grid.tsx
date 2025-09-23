@@ -2,11 +2,19 @@ import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { useSources } from "@/hooks/use-sources";
 
+interface CuratedArticle extends Article {
+  sourceName?: string;
+  curationScore?: number;
+  curationReasoning?: string;
+  curationPriority?: 'high' | 'medium' | 'low';
+}
+
 interface ArticleGridProps {
-  articles: Article[];
+  articles: CuratedArticle[];
   isLoading: boolean;
   viewMode: "grid" | "list";
   onArticleSelect: (article: Article) => void;
+  featuredArticleId?: string | null;
 }
 
 export default function ArticleGrid({
@@ -14,6 +22,7 @@ export default function ArticleGrid({
   isLoading,
   viewMode,
   onArticleSelect,
+  featuredArticleId,
 }: ArticleGridProps) {
   const { data: sources = [] } = useSources();
   
@@ -22,9 +31,11 @@ export default function ArticleGrid({
     return formatDistanceToNow(new Date(date), { addSuffix: true });
   };
   
-  const getSourceName = (sourceId: string | null) => {
-    if (!sourceId) return "Unknown Source";
-    const source = sources.find(s => s.id === sourceId);
+  const getSourceName = (article: CuratedArticle) => {
+    // Use the sourceName from curation if available, otherwise fall back to lookup
+    if (article.sourceName) return article.sourceName;
+    if (!article.sourceId) return "Unknown Source";
+    const source = sources.find(s => s.id === article.sourceId);
     return source?.name || "Unknown Source";
   };
 
@@ -61,12 +72,16 @@ export default function ArticleGrid({
     );
   }
 
-  // Get the featured article (first one) and remaining articles
-  const [featuredArticle, ...remainingArticles] = articles;
+  // Get the featured article (by ID if specified, otherwise first one) and remaining articles
+  const featuredArticle = featuredArticleId 
+    ? articles.find(article => article.id === featuredArticleId) || articles[0]
+    : articles[0];
+  
+  const remainingArticles = articles.filter(article => article.id !== featuredArticle?.id);
   
   // Split remaining articles into columns for better layout
-  const splitIntoColumns = (articles: Article[], columnCount: number) => {
-    const columns: Article[][] = Array(columnCount).fill(null).map(() => []);
+  const splitIntoColumns = (articles: CuratedArticle[], columnCount: number) => {
+    const columns: CuratedArticle[][] = Array(columnCount).fill(null).map(() => []);
     articles.forEach((article, index) => {
       columns[index % columnCount].push(article);
     });
@@ -95,13 +110,21 @@ export default function ArticleGrid({
           </p>
         )}
         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-          <span className="font-medium">{getSourceName(featuredArticle.sourceId)}</span>
+          <span className="font-medium">{getSourceName(featuredArticle)}</span>
           <span>•</span>
           <span>{formatDate(featuredArticle.publishedAt)}</span>
           {featuredArticle.categories && featuredArticle.categories.length > 0 && (
             <>
               <span>•</span>
               <span>{featuredArticle.categories[0]}</span>
+            </>
+          )}
+          {featuredArticle.curationPriority === 'high' && (
+            <>
+              <span>•</span>
+              <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-2 py-1 rounded text-xs font-medium">
+                HIGH PRIORITY
+              </span>
             </>
           )}
         </div>
@@ -128,7 +151,14 @@ export default function ArticleGrid({
                   </p>
                 )}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-medium">{getSourceName(article.sourceId)}</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-medium">{getSourceName(article)}</span>
+                    {article.curationPriority === 'high' && (
+                      <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-1 py-0.5 rounded text-xs font-medium">
+                        HIGH
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center space-x-2">
                     <span>{formatDate(article.publishedAt)}</span>
                     {article.categories && article.categories.length > 0 && (

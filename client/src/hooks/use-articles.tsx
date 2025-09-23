@@ -45,3 +45,40 @@ export function useArticle(id: string) {
     },
   });
 }
+
+interface CuratedArticle extends Article {
+  sourceName: string;
+  curationScore: number;
+  curationReasoning: string;
+  curationPriority: 'high' | 'medium' | 'low';
+}
+
+interface CurationResponse {
+  articles: CuratedArticle[];
+  summary: string;
+  featuredArticleId: string | null;
+}
+
+export function useCuratedArticles(options: UseArticlesOptions = {}) {
+  const queryParams = new URLSearchParams();
+  
+  if (options.search) queryParams.append("search", options.search);
+  if (options.categories?.length) queryParams.append("categories", options.categories.join(","));
+  if (options.sourceIds?.length) queryParams.append("sourceIds", options.sourceIds.join(","));
+  if (options.limit) queryParams.append("limit", options.limit.toString());
+  if (options.offset) queryParams.append("offset", options.offset.toString());
+
+  const queryString = queryParams.toString();
+  const url = `/api/articles/curated${queryString ? `?${queryString}` : ""}`;
+
+  return useQuery<CurationResponse>({
+    queryKey: ["/api/articles/curated", options],
+    queryFn: async () => {
+      const response = await fetch(url, { credentials: "include" });
+      if (!response.ok) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+      return response.json();
+    },
+  });
+}

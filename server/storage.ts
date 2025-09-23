@@ -119,6 +119,12 @@ export class DatabaseStorage implements IStorage {
   async searchArticles(query: string): Promise<Article[]> {
     return this.getArticles({ search: query });
   }
+
+  async getSourceName(sourceId: string | null): Promise<string> {
+    if (!sourceId) return 'Unknown Source';
+    const source = await this.getSource(sourceId);
+    return source?.name || 'Unknown Source';
+  }
 }
 
 export const storage = new DatabaseStorage();

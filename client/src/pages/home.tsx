@@ -3,7 +3,7 @@ import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
 import SourceManagerModal from "@/components/source-manager-modal";
-import { useArticles } from "@/hooks/use-articles";
+import { useArticles, useCuratedArticles } from "@/hooks/use-articles";
 import { useSources } from "@/hooks/use-sources";
 import { type Article } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,11 +19,15 @@ export default function Home() {
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
 
-  const { data: articles = [], isLoading } = useArticles({
+  const { data: curationData, isLoading } = useCuratedArticles({
     search: searchQuery,
     categories: selectedCategories,
     sourceIds: selectedSources,
   });
+
+  const articles = curationData?.articles || [];
+  const editorialSummary = curationData?.summary || "";
+  const featuredArticleId = curationData?.featuredArticleId;
 
   const { data: allSources = [], isLoading: sourcesLoading } = useSources();
   
@@ -77,11 +81,20 @@ export default function Home() {
       />
       
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        {/* Editorial Summary */}
+        {editorialSummary && !isLoading && (
+          <div className="mb-6 p-4 bg-muted/50 rounded-lg border-l-4 border-primary">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-2">Editor's Analysis</h2>
+            <p className="text-sm text-foreground">{editorialSummary}</p>
+          </div>
+        )}
+
         <ArticleGrid 
           articles={articles}
           isLoading={isLoading}
           viewMode={viewMode}
           onArticleSelect={handleArticleSelect}
+          featuredArticleId={featuredArticleId}
           data-testid="article-grid"
         />
       </div>

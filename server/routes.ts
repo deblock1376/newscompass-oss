@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
+import { curateArticles } from "./services/openai";
 import { insertSourceSchema, insertArticleSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -87,6 +88,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(articles);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch articles" });
+    }
+  });
+
+  // Article curation route (must be before :id route)
+  app.get("/api/articles/curated", async (req, res) => {
+    console.log('Curation endpoint hit:', req.url);
+    try {
+      const { search, categories, sourceIds, limit = 20, offset = 0 } = req.query;
+      
+      const filters: any = {};
+      if (search) filters.search = search as string;
+      if (categories) filters.categories = (categories as string).split(",");
+      if (sourceIds) filters.sourceIds = (sourceIds as string).split(",");
+      filters.limit = parseInt(limit as string);
+      filters.offset = parseInt(offset as string);
+
+      console.log('Getting articles with filters:', filters);
+      // Get articles from storage
+      const articles = await storage.getArticles(filters);
+      console.log('Found articles:', articles.length);
+      
+      if (articles.length === 0) {
+        return res.json({
+          articles: [],
+          summary: "No articles available for curation.",
+          featuredArticleId: null
+        });
+      }
+
+      // Get source names for articles
+      console.log('Getting source names...');
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+      console.log('Articles with source names ready');
+
+      // Use fallback scoring for now to test
+      console.log('Using fallback scoring...');
+      const curationResult = {
+        articles: articlesWithSourceNames.map((article, index) => ({
+          id: article.id,
+          score: Math.max(1, 100 - (index * 5)), // Score based on order
+          reasoning: 'Fallback scoring by recency',
+          priority: (index < 3 ? 'high' : index < 10 ? 'medium' : 'low') as 'high' | 'medium' | 'low'
+        })),
+        summary: 'Articles ranked by publication date (testing mode)',
+        featuredArticleId: articlesWithSourceNames[0]?.id || null
+      };
+
+      // Sort articles by curation score
+      const sortedArticles = articlesWithSourceNames
+        .map(article => {
+          const curationScore = curationResult.articles.find(c => c.id === article.id);
+          return {
+            ...article,
+            curationScore: curationScore?.score || 50,
+            curationReasoning: curationScore?.reasoning || 'No analysis available',
+            curationPriority: curationScore?.priority || 'medium'
+          };
+        })
+        .sort((a, b) => b.curationScore - a.curationScore);
+
+      console.log('Returning curated articles:', sortedArticles.length);
+      res.json({
+        articles: sortedArticles,
+        summary: curationResult.summary,
+        featuredArticleId: curationResult.featuredArticleId
+      });
+    } catch (error) {
+      console.error('Error curating articles:', error);
+      res.status(500).json({ message: "Failed to curate articles" });
     }
   });
 
