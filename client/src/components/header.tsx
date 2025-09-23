@@ -49,10 +49,10 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               </div>
               <div>
                 <h1 className="font-bold text-xl text-foreground" data-testid="text-app-title">
-                  Nonprofit News Hub
+                  News Compass
                 </h1>
                 <p className="text-xs text-muted-foreground hidden sm:block" data-testid="text-app-subtitle">
-                  Curated nonprofit journalism
+                  Navigate the news that matters
                 </p>
               </div>
             </div>
