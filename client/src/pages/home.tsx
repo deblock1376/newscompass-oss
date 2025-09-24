@@ -3,6 +3,7 @@ import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
 import SourceManagerModal from "@/components/source-manager-modal";
+import ChatWidget from "@/components/chat-widget";
 import { useArticles } from "@/hooks/use-articles";
 import { useSources } from "@/hooks/use-sources";
 import { type Article } from "@shared/schema";
@@ -162,6 +163,8 @@ export default function Home() {
         onClose={handleCloseSourceManager}
         data-testid="source-manager-modal"
       />
+
+      <ChatWidget />
     </div>
   );
 }

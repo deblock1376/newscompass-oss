@@ -1,6 +1,7 @@
 import { useCuratedArticles } from "@/hooks/use-articles";
 import Header from "@/components/header";
 import SourceManagerModal from "@/components/source-manager-modal";
+import ChatWidget from "@/components/chat-widget";
 import { useState } from "react";
 
 // Safe markdown link renderer - only converts [text](url) to secure <a> tags with protocol validation
@@ -119,6 +120,8 @@ export default function Summary() {
         onClose={handleCloseSourceManager}
         data-testid="source-manager-modal"
       />
+
+      <ChatWidget />
     </div>
   );
 }
