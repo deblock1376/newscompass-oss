@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { MessageSquare, X, Loader2 } from "lucide-react";
+import { MessageSquare, X, Loader2, ExternalLink, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useChat } from "@/hooks/use-chat";
+import { useArticle } from "@/hooks/use-articles";
+import { useSources } from "@/hooks/use-sources";
 import { type ChatMessage } from "@shared/schema";
+import { formatDistanceToNow } from "date-fns";
 
 export default function ChatWidget() {
   const {
@@ -180,12 +183,103 @@ function ChatMessageBubble({ message }: { message: ChatMessage }) {
         <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
         {!isUser && message.articleReferences.length > 0 && (
           <div className="mt-2 pt-2 border-t border-border/20">
-            <p className="text-xs opacity-80 mb-1">References:</p>
-            <p className="text-xs opacity-60">
-              {message.articleReferences.length} article{message.articleReferences.length !== 1 ? 's' : ''}
-            </p>
+            <p className="text-xs opacity-80 mb-1">Referenced Articles:</p>
+            <ArticleReferences articleIds={message.articleReferences} />
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function ArticleReferences({ articleIds }: { articleIds: string[] }) {
+  const { data: sources } = useSources();
+
+  return (
+    <div className="space-y-2 mt-2">
+      {articleIds.slice(0, 3).map((articleId) => (
+        <ArticleReferenceItem 
+          key={articleId} 
+          articleId={articleId} 
+          sources={sources || []} 
+        />
+      ))}
+      {articleIds.length > 3 && (
+        <p className="text-xs opacity-60">
+          +{articleIds.length - 3} more article{articleIds.length - 3 !== 1 ? 's' : ''}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ArticleReferenceItem({ 
+  articleId, 
+  sources 
+}: { 
+  articleId: string; 
+  sources: Array<{ id: string; name: string }>;
+}) {
+  const { data: article, isLoading } = useArticle(articleId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 p-2 rounded border border-border/30">
+        <Loader2 className="h-3 w-3 animate-spin opacity-60" />
+        <span className="text-xs opacity-60">Loading article...</span>
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="flex items-center gap-2 p-2 rounded border border-border/30">
+        <span className="text-xs opacity-60">Article not found</span>
+      </div>
+    );
+  }
+
+  const source = sources.find(s => s.id === article.sourceId);
+  const sourceName = source?.name || "Unknown Source";
+
+  const handleArticleClick = () => {
+    if (article.sourceUrl) {
+      window.open(article.sourceUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  return (
+    <div 
+      className="group cursor-pointer p-2 rounded border border-border/30 hover:border-primary/30 hover:bg-muted/50 transition-all duration-200"
+      onClick={handleArticleClick}
+      data-testid={`article-reference-${articleId}`}
+    >
+      <div className="flex items-start gap-2">
+        <ExternalLink className="h-3 w-3 mt-0.5 opacity-60 group-hover:opacity-100 group-hover:text-primary transition-colors" />
+        <div className="flex-1 min-w-0">
+          <h4 className="text-xs font-medium text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-tight">
+            {article.title}
+          </h4>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-xs opacity-60">{sourceName}</span>
+            {article.publishedAt && (
+              <>
+                <span className="text-xs opacity-40">•</span>
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-2.5 w-2.5 opacity-40" />
+                  <span className="text-xs opacity-60">
+                    {formatDistanceToNow(new Date(article.publishedAt), { addSuffix: true })}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+          {article.summary && (
+            <p className="text-xs opacity-60 mt-1 line-clamp-2 leading-tight">
+              {article.summary}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
