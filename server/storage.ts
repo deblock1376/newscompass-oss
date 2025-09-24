@@ -9,6 +9,7 @@ export interface IStorage {
   createSource(source: InsertSource): Promise<Source>;
   updateSource(id: string, updates: Partial<InsertSource>): Promise<Source | undefined>;
   deleteSource(id: string): Promise<boolean>;
+  getSourceName(sourceId: string | null): Promise<string>;
 
   // Articles
   getArticles(filters?: {

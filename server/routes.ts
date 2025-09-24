@@ -3,7 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles } from "./services/openai";
-import { insertSourceSchema, insertArticleSchema } from "@shared/schema";
+import { processChat, generateSuggestedQueries } from "./services/chat";
+import { insertSourceSchema, insertArticleSchema, chatQuerySchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -224,6 +225,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Source scraped successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to scrape source" });
+    }
+  });
+
+  // Chat routes
+  app.post("/api/chat/ask", async (req, res) => {
+    try {
+      const validatedQuery = chatQuerySchema.parse(req.body);
+      const response = await processChat(validatedQuery);
+      res.json(response);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid chat query", 
+          errors: error.errors 
+        });
+      }
+      console.error('Chat API error:', error);
+      res.status(500).json({ 
+        message: "Failed to process chat query",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.post("/api/chat/conversation", async (req, res) => {
+    try {
+      const { conversationId, message, previousQueries = [] } = req.body;
+      
+      if (!conversationId || !message) {
+        return res.status(400).json({ 
+          message: "conversationId and message are required" 
+        });
+      }
+
+      // Create a new query with conversation context
+      const chatQuery = {
+        query: message,
+        mode: "generate" as const,
+        conversationId,
+        previousQueries,
+        maxResults: 10
+      };
+
+      const validatedQuery = chatQuerySchema.parse(chatQuery);
+      const response = await processChat(validatedQuery);
+      res.json(response);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid conversation data", 
+          errors: error.errors 
+        });
+      }
+      console.error('Conversation API error:', error);
+      res.status(500).json({ 
+        message: "Failed to process conversation",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.get("/api/chat/suggestions", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
+      const suggestions = await generateSuggestedQueries(Math.min(limit, 10));
+      res.json({ suggestions });
+    } catch (error) {
+      console.error('Suggestions API error:', error);
+      res.status(500).json({ 
+        message: "Failed to generate suggestions",
+        suggestions: [
+          "What are today's top stories?",
+          "Show me recent investigations",
+          "Find articles about climate change"
+        ]
+      });
     }
   });
 

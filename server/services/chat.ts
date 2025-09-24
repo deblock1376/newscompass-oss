@@ -1,0 +1,396 @@
+import OpenAI from "openai";
+import { storage } from "../storage";
+import type { ChatQuery, ChatResponse } from "@shared/schema";
+import { randomUUID } from "crypto";
+
+// Initialize OpenAI with API key check
+const apiKey = process.env.OPENAI_API_KEY;
+if (!apiKey) {
+  console.warn('OPENAI_API_KEY not found. Chat functionality will use fallback responses.');
+}
+const openai = apiKey ? new OpenAI({ apiKey }) : null;
+
+export interface ChatContext {
+  conversationId: string;
+  previousQueries: string[];
+  articlesInContext: string[]; // Article IDs mentioned in conversation
+}
+
+/**
+ * Processes natural language queries about articles using AI
+ * Supports three modes: list (search), summarize (analysis), generate (conversational)
+ */
+export async function processChat(query: ChatQuery): Promise<ChatResponse> {
+  const startTime = Date.now();
+  const conversationId = query.conversationId || randomUUID();
+
+  try {
+    // Get all articles for context
+    const articles = await storage.getArticles({ limit: 100 });
+    
+    // Get source names for articles
+    const articlesWithSources = await Promise.all(
+      articles.map(async article => ({
+        ...article,
+        sourceName: await storage.getSourceName(article.sourceId)
+      }))
+    );
+
+    let response: string;
+    let articleReferences: ChatResponse['articleReferences'] = [];
+    let suggestedQueries: string[] = [];
+
+    switch (query.mode) {
+      case "list":
+        const searchResult = await handleListQuery(query, articlesWithSources);
+        response = searchResult.response;
+        articleReferences = searchResult.references;
+        suggestedQueries = searchResult.suggestions;
+        break;
+        
+      case "summarize":
+        const summaryResult = await handleSummarizeQuery(query, articlesWithSources);
+        response = summaryResult.response;
+        articleReferences = summaryResult.references;
+        suggestedQueries = summaryResult.suggestions;
+        break;
+        
+      case "generate":
+        const generateResult = await handleGenerateQuery(query, articlesWithSources);
+        response = generateResult.response;
+        articleReferences = generateResult.references;
+        suggestedQueries = generateResult.suggestions;
+        break;
+        
+      default:
+        throw new Error(`Unsupported query mode: ${query.mode}`);
+    }
+
+    const processingTime = Date.now() - startTime;
+
+    return {
+      conversationId,
+      response,
+      articleReferences: articleReferences.slice(0, query.maxResults),
+      suggestedQueries,
+      mode: query.mode,
+      processingTime
+    };
+
+  } catch (error) {
+    console.error('Error processing chat query:', error);
+    
+    // Fallback response
+    return {
+      conversationId,
+      response: "I'm sorry, I'm having trouble processing your request right now. Please try again or rephrase your question.",
+      articleReferences: [],
+      suggestedQueries: [
+        "Show me recent articles",
+        "What are today's top stories?",
+        "Find articles about climate change"
+      ],
+      mode: query.mode,
+      processingTime: Date.now() - startTime
+    };
+  }
+}
+
+/**
+ * Handle list queries - search and return relevant articles
+ */
+async function handleListQuery(query: ChatQuery, articles: any[]) {
+  if (!openai) {
+    return {
+      response: "I found several articles that might interest you. However, AI analysis is currently unavailable.",
+      references: articles.slice(0, 5).map(article => ({
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.7
+      })),
+      suggestions: ["Show me recent articles", "What's trending?"]
+    };
+  }
+
+  const prompt = `You are a news search assistant. The user asked: "${query.query}"
+
+Available articles:
+${JSON.stringify(articles.map(a => ({
+  id: a.id,
+  title: a.title,
+  summary: a.summary,
+  sourceName: a.sourceName,
+  categories: a.categories,
+  publishedAt: a.publishedAt
+})), null, 2)}
+
+Find the most relevant articles for this query and explain what you found. Include article titles and sources. Rank by relevance.
+
+Respond in JSON format:
+{
+  "response": "Here are the articles I found that match your query...",
+  "relevantArticleIds": ["id1", "id2", "id3"],
+  "suggestions": ["suggested follow-up question 1", "suggested question 2"]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-5",
+    messages: [
+      {
+        role: "system",
+        content: "You are a helpful news search assistant. Always respond with valid JSON."
+      },
+      {
+        role: "user", 
+        content: prompt
+      }
+    ],
+    response_format: { type: "json_object" }
+  });
+
+  const result = JSON.parse(response.choices[0].message.content || '{}');
+  
+  const references = (result.relevantArticleIds || [])
+    .map((id: string) => {
+      const article = articles.find(a => a.id === id);
+      return article ? {
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.8 // Default relevance score
+      } : null;
+    })
+    .filter(Boolean);
+
+  return {
+    response: result.response || "No relevant articles found.",
+    references,
+    suggestions: result.suggestions || []
+  };
+}
+
+/**
+ * Handle summarize queries - provide analysis and insights
+ */
+async function handleSummarizeQuery(query: ChatQuery, articles: any[]) {
+  if (!openai) {
+    return {
+      response: "I'd like to provide an analysis of recent articles, but AI analysis is currently unavailable. Please check back later.",
+      references: articles.slice(0, 3).map(article => ({
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.8
+      })),
+      suggestions: ["What are the top stories?", "Show me recent news"]
+    };
+  }
+
+  const prompt = `You are a news analyst. The user asked: "${query.query}"
+
+Recent articles for context:
+${JSON.stringify(articles.slice(0, 20).map(a => ({
+  id: a.id,
+  title: a.title,
+  summary: a.summary,
+  sourceName: a.sourceName,
+  categories: a.categories,
+  publishedAt: a.publishedAt
+})), null, 2)}
+
+Provide a comprehensive analysis or summary based on the query. Include insights, trends, and key takeaways.
+
+Respond in JSON format:
+{
+  "response": "Based on recent articles, here's my analysis...",
+  "relevantArticleIds": ["id1", "id2"],
+  "suggestions": ["What about this aspect?", "How does this affect...?"]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-5",
+    messages: [
+      {
+        role: "system",
+        content: "You are an insightful news analyst. Provide thoughtful analysis. Always respond with valid JSON."
+      },
+      {
+        role: "user",
+        content: prompt
+      }
+    ],
+    response_format: { type: "json_object" }
+  });
+
+  const result = JSON.parse(response.choices[0].message.content || '{}');
+  
+  const references = (result.relevantArticleIds || [])
+    .map((id: string) => {
+      const article = articles.find(a => a.id === id);
+      return article ? {
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.9
+      } : null;
+    })
+    .filter(Boolean);
+
+  return {
+    response: result.response || "I couldn't generate an analysis at this time.",
+    references,
+    suggestions: result.suggestions || []
+  };
+}
+
+/**
+ * Handle generate queries - conversational responses with context
+ */
+async function handleGenerateQuery(query: ChatQuery, articles: any[]) {
+  if (!openai) {
+    return {
+      response: "I'd be happy to help answer questions about the news, but AI assistance is currently unavailable. You can browse the articles to find what you're looking for.",
+      references: articles.slice(0, 3).map(article => ({
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.6
+      })),
+      suggestions: ["Tell me more", "What else is new?"]
+    };
+  }
+
+  const conversationContext = query.previousQueries.length > 0 
+    ? `Previous conversation: ${query.previousQueries.join(' → ')}`
+    : '';
+
+  const prompt = `You are a knowledgeable news assistant having a conversation. 
+
+${conversationContext}
+
+Current question: "${query.query}"
+
+Available news context:
+${JSON.stringify(articles.slice(0, 15).map(a => ({
+  id: a.id,
+  title: a.title,
+  summary: a.summary,
+  sourceName: a.sourceName,
+  categories: a.categories
+})), null, 2)}
+
+Provide a helpful, conversational response. Reference specific articles when relevant.
+
+Respond in JSON format:
+{
+  "response": "Conversational response addressing the user's question...",
+  "relevantArticleIds": ["id1", "id2"],
+  "suggestions": ["Follow-up question 1", "Follow-up question 2"]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-5",
+    messages: [
+      {
+        role: "system",
+        content: "You are a helpful news assistant. Be conversational and informative. Always respond with valid JSON."
+      },
+      {
+        role: "user",
+        content: prompt
+      }
+    ],
+    response_format: { type: "json_object" }
+  });
+
+  const result = JSON.parse(response.choices[0].message.content || '{}');
+  
+  const references = (result.relevantArticleIds || [])
+    .map((id: string) => {
+      const article = articles.find(a => a.id === id);
+      return article ? {
+        id: article.id,
+        title: article.title,
+        sourceName: article.sourceName,
+        relevanceScore: 0.85
+      } : null;
+    })
+    .filter(Boolean);
+
+  return {
+    response: result.response || "I'd be happy to help with that question.",
+    references,
+    suggestions: result.suggestions || [
+      "Tell me more about this",
+      "What's the latest on this topic?"
+    ]
+  };
+}
+
+/**
+ * Generate suggested queries based on current articles
+ */
+export async function generateSuggestedQueries(limit: number = 5): Promise<string[]> {
+  try {
+    if (!openai) {
+      return [
+        "What are today's top stories?",
+        "Show me recent investigations",
+        "Find articles about climate change",
+        "What's happening in politics?",
+        "Tell me about nonprofit news"
+      ].slice(0, limit);
+    }
+
+    const articles = await storage.getArticles({ limit: 10 });
+    
+    const prompt = `Based on these recent news articles, suggest ${limit} interesting questions users might ask:
+
+${JSON.stringify(articles.map(a => ({
+  title: a.title,
+  categories: a.categories
+})), null, 2)}
+
+Generate diverse, engaging questions that would help users discover relevant news.
+
+Respond in JSON format:
+{
+  "suggestions": ["Question 1", "Question 2", ...]
+}`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-5",
+      messages: [
+        {
+          role: "system",
+          content: "Generate helpful suggested questions for news discovery. Always respond with valid JSON."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" }
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || '{}');
+    return result.suggestions || [
+      "What are today's top stories?",
+      "Show me recent investigations",
+      "Find articles about climate change",
+      "What's happening in politics?",
+      "Tell me about nonprofit news"
+    ];
+
+  } catch (error) {
+    console.error('Error generating suggested queries:', error);
+    return [
+      "What are today's top stories?",
+      "Show me recent investigations", 
+      "Find articles about climate change",
+      "What's happening in politics?",
+      "Tell me about nonprofit news"
+    ];
+  }
+}

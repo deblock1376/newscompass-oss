@@ -40,3 +40,38 @@ export type InsertSource = z.infer<typeof insertSourceSchema>;
 export type Source = typeof sources.$inferSelect;
 export type InsertArticle = z.infer<typeof insertArticleSchema>;
 export type Article = typeof articles.$inferSelect;
+
+// Chat interface schemas
+export const chatQuerySchema = z.object({
+  query: z.string().min(1, "Query cannot be empty"),
+  mode: z.enum(["list", "summarize", "generate"]).default("list"),
+  conversationId: z.string().optional(),
+  previousQueries: z.array(z.string()).default([]),
+  maxResults: z.number().min(1).max(50).default(10),
+});
+
+export const chatMessageSchema = z.object({
+  id: z.string(),
+  type: z.enum(["user", "assistant"]),
+  content: z.string(),
+  timestamp: z.string(), // ISO string for JSON compatibility
+  articleReferences: z.array(z.string()).default([]), // Article IDs referenced in response
+});
+
+export const chatResponseSchema = z.object({
+  conversationId: z.string(),
+  response: z.string(),
+  articleReferences: z.array(z.object({
+    id: z.string(),
+    title: z.string(),
+    sourceName: z.string(),
+    relevanceScore: z.number(),
+  })).default([]),
+  suggestedQueries: z.array(z.string()).default([]),
+  mode: z.enum(["list", "summarize", "generate"]),
+  processingTime: z.number().optional(),
+});
+
+export type ChatQuery = z.infer<typeof chatQuerySchema>;
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+export type ChatResponse = z.infer<typeof chatResponseSchema>;
