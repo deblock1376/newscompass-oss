@@ -1,370 +1,265 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Edit, Plus, RefreshCw, ExternalLink, Rss } from "lucide-react";
-import { useSources } from "@/hooks/use-sources";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
-import { insertSourceSchema, type InsertSource, type Source } from "@shared/schema";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { GripVertical, LogOut, Calendar, ExternalLink } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { type Article } from "@shared/schema";
+import { formatDistanceToNow } from "date-fns";
 
-const availableCategories = [
-  "Investigative",
-  "Environment", 
-  "Social Justice",
-  "Education",
-  "Healthcare",
-  "Criminal Justice",
-  "Poverty",
-  "Food Security",
-  "Community",
-];
+export default function AdminPage() {
+  const [password, setPassword] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authError, setAuthError] = useState("");
 
-export default function Admin() {
-  const [editingSource, setEditingSource] = useState<Source | null>(null);
-  const [isAddingSource, setIsAddingSource] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [isScraping, setIsScraping] = useState(false);
-  
-  const { data: sources = [], isLoading } = useSources();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  // Check if already authenticated on page load
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
 
-  const form = useForm<InsertSource>({
-    resolver: zodResolver(insertSourceSchema),
-    defaultValues: {
-      name: "",
-      url: "",
-      rssUrl: "",
-      categories: [],
-      isActive: "true",
-    },
-  });
-
-  const createSourceMutation = useMutation({
-    mutationFn: (data: InsertSource) => apiRequest("POST", "/api/sources", data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
-      toast({ title: "Success", description: "Source added successfully" });
-      handleCloseForm();
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to add source", variant: "destructive" });
-    },
-  });
-
-  const updateSourceMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<InsertSource> }) =>
-      apiRequest("PUT", `/api/sources/${id}`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
-      toast({ title: "Success", description: "Source updated successfully" });
-      handleCloseForm();
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update source", variant: "destructive" });
-    },
-  });
-
-  const deleteSourceMutation = useMutation({
-    mutationFn: (id: string) => apiRequest("DELETE", `/api/sources/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
-      toast({ title: "Success", description: "Source deleted successfully" });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to delete source", variant: "destructive" });
-    },
-  });
-
-  const scrapeAllMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/scrape"),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-      toast({ title: "Success", description: "Scraping completed successfully" });
-      setIsScraping(false);
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Scraping failed", variant: "destructive" });
-      setIsScraping(false);
-    },
-  });
-
-  const scrapeSingleMutation = useMutation({
-    mutationFn: (sourceId: string) => apiRequest("POST", `/api/scrape/${sourceId}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-      toast({ title: "Success", description: "Source scraped successfully" });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to scrape source", variant: "destructive" });
-    },
-  });
-
-  const handleSubmit = (data: InsertSource) => {
-    const formData = { ...data, categories: selectedCategories };
-    
-    if (editingSource) {
-      updateSourceMutation.mutate({ id: editingSource.id, data: formData });
-    } else {
-      createSourceMutation.mutate(formData);
+  const checkAuthStatus = async () => {
+    try {
+      const response = await fetch("/api/admin/articles", { credentials: "include" });
+      if (response.ok) {
+        setIsAuthenticated(true);
+      }
+    } catch (error) {
+      // Not authenticated
     }
   };
 
-  const handleEdit = (source: Source) => {
-    setEditingSource(source);
-    setIsAddingSource(true);
-    setSelectedCategories(Array.isArray(source.categories) ? source.categories : []);
-    form.reset({
-      name: source.name,
-      url: source.url,
-      rssUrl: source.rssUrl || "",
-      isActive: source.isActive || "true",
-    });
+  const { data: articles, isLoading } = useQuery<Article[]>({
+    queryKey: ["/api/admin/articles"],
+    enabled: isAuthenticated,
+  });
+
+  const authMutation = useMutation({
+    mutationFn: async (password: string) => {
+      const response = await apiRequest("POST", "/api/admin/auth", { password });
+      return response.json();
+    },
+    onSuccess: () => {
+      setIsAuthenticated(true);
+      setAuthError("");
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+    },
+    onError: () => {
+      setAuthError("Invalid password");
+    },
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/logout", {});
+      return response.json();
+    },
+    onSuccess: () => {
+      setIsAuthenticated(false);
+      queryClient.clear();
+    },
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (articleOrders: Array<{ id: string; displayOrder: number }>) => {
+      const response = await apiRequest("POST", "/api/admin/reorder", { articleOrders });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+    },
+  });
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    authMutation.mutate(password);
   };
 
-  const handleCloseForm = () => {
-    setEditingSource(null);
-    setIsAddingSource(false);
-    setSelectedCategories([]);
-    form.reset();
+  const handleDragEnd = (result: any) => {
+    if (!result.destination || !articles) return;
+
+    const reorderedArticles = Array.from(articles);
+    const [removed] = reorderedArticles.splice(result.source.index, 1);
+    reorderedArticles.splice(result.destination.index, 0, removed);
+
+    const articleOrders = reorderedArticles.map((article, index) => ({
+      id: article.id,
+      displayOrder: index,
+    }));
+
+    reorderMutation.mutate(articleOrders);
   };
 
-  const handleScrapeAll = () => {
-    setIsScraping(true);
-    scrapeAllMutation.mutate();
-  };
-
-  const handleCategoryChange = (category: string, checked: boolean) => {
-    if (checked) {
-      setSelectedCategories(prev => [...prev, category]);
-    } else {
-      setSelectedCategories(prev => prev.filter(c => c !== category));
-    }
-  };
-
-  if (isLoading) {
-    return <div className="p-8 text-center">Loading admin dashboard...</div>;
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center">Admin Access</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <Input
+                  type="password"
+                  placeholder="Enter admin password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  data-testid="input-admin-password"
+                />
+                {authError && (
+                  <p className="text-sm text-destructive mt-1">{authError}</p>
+                )}
+              </div>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={authMutation.isPending}
+                data-testid="button-admin-login"
+              >
+                {authMutation.isPending ? "Authenticating..." : "Login"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background" data-testid="admin-page">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="admin-title">
-            RSS Feed Administration
-          </h1>
-          <p className="text-muted-foreground">
-            Manage news sources, RSS feeds, and scraping operations
+    <div className="min-h-screen bg-background">
+      <div className="border-b border-border bg-card">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-primary">Article Management</h1>
+          <Button
+            variant="outline"
+            onClick={() => logoutMutation.mutate()}
+            disabled={logoutMutation.isPending}
+            data-testid="button-admin-logout"
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </Button>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto p-4">
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold mb-2">Drag to Reorder Articles</h2>
+          <p className="text-sm text-muted-foreground">
+            Drag articles to change their display order on the homepage. The first article will appear at the top.
           </p>
         </div>
 
-        {/* Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div className="flex items-center space-x-4">
-            <Button
-              onClick={() => setIsAddingSource(true)}
-              data-testid="button-add-source"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Source
-            </Button>
-            <Button
-              onClick={handleScrapeAll}
-              variant="outline"
-              disabled={isScraping || scrapeAllMutation.isPending}
-              data-testid="button-scrape-all"
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${(isScraping || scrapeAllMutation.isPending) ? 'animate-spin' : ''}`} />
-              {isScraping || scrapeAllMutation.isPending ? 'Scraping...' : 'Scrape All Feeds'}
-            </Button>
+        {isLoading ? (
+          <div className="text-center py-8">Loading articles...</div>
+        ) : !articles?.length ? (
+          <div className="text-center py-8 text-muted-foreground">
+            No articles found.
           </div>
-          <div className="text-sm text-muted-foreground">
-            {sources.length} sources configured
-          </div>
-        </div>
-
-        {/* Add/Edit Source Form */}
-        {isAddingSource && (
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>
-                {editingSource ? 'Edit Source' : 'Add New Source'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Source Name</Label>
-                    <Input
-                      {...form.register("name")}
-                      placeholder="e.g., ProPublica"
-                      data-testid="input-source-name"
-                    />
-                    {form.formState.errors.name && (
-                      <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="url">Website URL</Label>
-                    <Input
-                      {...form.register("url")}
-                      placeholder="https://www.propublica.org"
-                      data-testid="input-source-url"
-                    />
-                    {form.formState.errors.url && (
-                      <p className="text-sm text-destructive">{form.formState.errors.url.message}</p>
-                    )}
-                  </div>
+        ) : (
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="articles">
+              {(provided) => (
+                <div
+                  {...provided.droppableProps}
+                  ref={provided.innerRef}
+                  className="space-y-3"
+                >
+                  {articles.map((article, index) => (
+                    <Draggable key={article.id} draggableId={article.id} index={index}>
+                      {(provided, snapshot) => (
+                        <Card
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={`transition-shadow ${
+                            snapshot.isDragging ? "shadow-lg" : ""
+                          }`}
+                          data-testid={`article-card-${article.id}`}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-4">
+                              <div
+                                {...provided.dragHandleProps}
+                                className="mt-1 text-muted-foreground hover:text-primary cursor-grab active:cursor-grabbing"
+                              >
+                                <GripVertical className="h-5 w-5" />
+                              </div>
+                              
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-start justify-between gap-4">
+                                  <div className="flex-1">
+                                    <h3 className="font-medium text-foreground mb-1 line-clamp-2">
+                                      {article.title}
+                                    </h3>
+                                    
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Badge variant="secondary" className="text-xs">
+                                        Order: {index + 1}
+                                      </Badge>
+                                      {article.publishedAt && (
+                                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                          <Calendar className="h-3 w-3" />
+                                          {formatDistanceToNow(new Date(article.publishedAt), { addSuffix: true })}
+                                        </div>
+                                      )}
+                                    </div>
+                                    
+                                    {article.summary && (
+                                      <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                                        {article.summary}
+                                      </p>
+                                    )}
+                                    
+                                    {article.categories && article.categories.length > 0 && (
+                                      <div className="flex flex-wrap gap-1">
+                                        {article.categories.slice(0, 3).map((category, idx) => (
+                                          <Badge key={idx} variant="outline" className="text-xs">
+                                            {category}
+                                          </Badge>
+                                        ))}
+                                        {article.categories.length > 3 && (
+                                          <Badge variant="outline" className="text-xs">
+                                            +{article.categories.length - 3} more
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                  
+                                  {article.sourceUrl && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => window.open(article.sourceUrl, '_blank')}
+                                      data-testid={`button-view-article-${article.id}`}
+                                    >
+                                      <ExternalLink className="h-4 w-4" />
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
                 </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="rssUrl">RSS Feed URL</Label>
-                  <Input
-                    {...form.register("rssUrl")}
-                    placeholder="https://www.propublica.org/feeds/propublica/main"
-                    data-testid="input-rss-url"
-                  />
-                  {form.formState.errors.rssUrl && (
-                    <p className="text-sm text-destructive">{form.formState.errors.rssUrl.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Categories</Label>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {availableCategories.map((category) => (
-                      <div key={category} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={category}
-                          checked={selectedCategories.includes(category)}
-                          onCheckedChange={(checked) => handleCategoryChange(category, !!checked)}
-                          data-testid={`checkbox-category-${category.toLowerCase().replace(' ', '-')}`}
-                        />
-                        <Label htmlFor={category} className="text-sm">
-                          {category}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex justify-end space-x-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleCloseForm}
-                    data-testid="button-cancel"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={createSourceMutation.isPending || updateSourceMutation.isPending}
-                    data-testid="button-save-source"
-                  >
-                    {editingSource ? 'Update' : 'Add'} Source
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+              )}
+            </Droppable>
+          </DragDropContext>
         )}
 
-        {/* Sources List */}
-        <div className="grid gap-4">
-          {sources.map((source) => (
-            <Card key={source.id} className="p-6">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center space-x-3 mb-2">
-                    <h3 className="text-lg font-semibold text-foreground" data-testid={`source-name-${source.id}`}>
-                      {source.name}
-                    </h3>
-                    <Badge variant={source.isActive === "true" ? "default" : "secondary"}>
-                      {source.isActive === "true" ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-1 mb-3">
-                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                      <ExternalLink className="h-4 w-4" />
-                      <a href={source.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-                        {source.url}
-                      </a>
-                    </div>
-                    {source.rssUrl && (
-                      <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                        <Rss className="h-4 w-4" />
-                        <a href={source.rssUrl} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-                          {source.rssUrl}
-                        </a>
-                      </div>
-                    )}
-                  </div>
-
-                  {source.categories && Array.isArray(source.categories) && source.categories.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mb-3">
-                      {source.categories.map((category) => (
-                        <Badge key={category} variant="outline" className="text-xs">
-                          {category}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => scrapeSingleMutation.mutate(source.id)}
-                    disabled={scrapeSingleMutation.isPending}
-                    data-testid={`button-scrape-${source.id}`}
-                  >
-                    <RefreshCw className={`h-4 w-4 ${scrapeSingleMutation.isPending ? 'animate-spin' : ''}`} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleEdit(source)}
-                    data-testid={`button-edit-${source.id}`}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => deleteSourceMutation.mutate(source.id)}
-                    disabled={deleteSourceMutation.isPending}
-                    data-testid={`button-delete-${source.id}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        {sources.length === 0 && (
-          <Card className="p-8 text-center">
-            <h3 className="text-lg font-semibold text-foreground mb-2">No Sources Configured</h3>
-            <p className="text-muted-foreground mb-4">
-              Add your first news source to start aggregating articles.
-            </p>
-            <Button onClick={() => setIsAddingSource(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add First Source
-            </Button>
-          </Card>
+        {reorderMutation.isPending && (
+          <div className="fixed bottom-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded shadow-lg">
+            Updating order...
+          </div>
         )}
       </div>
     </div>

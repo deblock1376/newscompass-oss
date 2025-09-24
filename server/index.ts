@@ -1,10 +1,34 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import session from "express-session";
+import MemoryStore from "memorystore";
+
+// Extend Express Request type for session
+declare module 'express-session' {
+  interface SessionData {
+    isAdmin?: boolean;
+  }
+}
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Session configuration for admin authentication
+const MemStore = MemoryStore(session);
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'news-compass-secret-key',
+  resave: false,
+  saveUninitialized: false,
+  store: new MemStore({
+    checkPeriod: 86400000 // prune expired entries every 24h
+  }),
+  cookie: {
+    secure: false, // set to true in production with HTTPS
+    maxAge: 1000 * 60 * 60 * 24 // 24 hours
+  }
+}));
 
 app.use((req, res, next) => {
   const start = Date.now();

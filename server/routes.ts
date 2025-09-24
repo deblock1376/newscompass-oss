@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
-import { insertSourceSchema, insertArticleSchema, chatQuerySchema } from "@shared/schema";
+import { insertSourceSchema, insertArticleSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -302,6 +302,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       });
     }
+  });
+
+  // Admin routes
+  app.post("/api/admin/auth", async (req, res) => {
+    try {
+      const { password } = adminAuthSchema.parse(req.body);
+      
+      // Simple password check - in production use proper hashing
+      const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
+      
+      if (password === adminPassword) {
+        // Set session flag
+        req.session.isAdmin = true;
+        res.json({ success: true });
+      } else {
+        res.status(401).json({ success: false, message: "Invalid password" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid auth data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Authentication failed" });
+    }
+  });
+
+  app.get("/api/admin/articles", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    try {
+      const articles = await storage.getArticlesOrderedByDisplay();
+      res.json(articles);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch articles for admin" });
+    }
+  });
+
+  app.post("/api/admin/reorder", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    try {
+      const reorderData = reorderArticlesSchema.parse(req.body);
+      const success = await storage.reorderArticles(reorderData);
+      
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(500).json({ success: false, message: "Failed to reorder articles" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid reorder data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to reorder articles" });
+    }
+  });
+
+  app.post("/api/admin/logout", async (req, res) => {
+    req.session.isAdmin = false;
+    res.json({ success: true });
   });
 
   const httpServer = createServer(app);

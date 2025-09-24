@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -24,6 +24,7 @@ export const articles = pgTable("articles", {
   categories: json("categories").$type<string[]>().default([]),
   imageUrl: text("image_url"),
   scrapedAt: timestamp("scraped_at").defaultNow(),
+  displayOrder: integer("display_order").default(0),
 });
 
 export const insertSourceSchema = createInsertSchema(sources).omit({
@@ -75,3 +76,24 @@ export const chatResponseSchema = z.object({
 export type ChatQuery = z.infer<typeof chatQuerySchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
+
+// Admin interface schemas
+export const adminAuthSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+});
+
+export const updateArticleOrderSchema = z.object({
+  articleId: z.string(),
+  newOrder: z.number(),
+});
+
+export const reorderArticlesSchema = z.object({
+  articleOrders: z.array(z.object({
+    id: z.string(),
+    displayOrder: z.number(),
+  })),
+});
+
+export type AdminAuth = z.infer<typeof adminAuthSchema>;
+export type UpdateArticleOrder = z.infer<typeof updateArticleOrderSchema>;
+export type ReorderArticles = z.infer<typeof reorderArticlesSchema>;

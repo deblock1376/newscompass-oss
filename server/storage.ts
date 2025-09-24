@@ -1,6 +1,6 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, sources, articles } from "@shared/schema";
+import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, sources, articles } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, ilike, desc, inArray } from "drizzle-orm";
+import { eq, and, or, ilike, desc, inArray, asc } from "drizzle-orm";
 
 export interface IStorage {
   // Sources
@@ -23,6 +23,10 @@ export interface IStorage {
   createArticle(article: InsertArticle): Promise<Article>;
   getArticlesBySourceId(sourceId: string): Promise<Article[]>;
   searchArticles(query: string): Promise<Article[]>;
+  
+  // Admin functions
+  reorderArticles(reorderData: ReorderArticles): Promise<boolean>;
+  getArticlesOrderedByDisplay(): Promise<Article[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -89,8 +93,8 @@ export class DatabaseStorage implements IStorage {
       query = query.where(and(...conditions)) as any;
     }
 
-    // Sort by published date, newest first, then by scraped date
-    query = query.orderBy(desc(articles.publishedAt), desc(articles.scrapedAt)) as any;
+    // Sort by display order first, then by published date, newest first, then by scraped date
+    query = query.orderBy(asc(articles.displayOrder), desc(articles.publishedAt), desc(articles.scrapedAt)) as any;
 
     if (filters?.offset) {
       query = query.offset(filters.offset) as any;
@@ -125,6 +129,30 @@ export class DatabaseStorage implements IStorage {
     if (!sourceId) return 'Unknown Source';
     const source = await this.getSource(sourceId);
     return source?.name || 'Unknown Source';
+  }
+
+  // Admin functions
+  async reorderArticles(reorderData: ReorderArticles): Promise<boolean> {
+    try {
+      // Update display order for each article
+      for (const item of reorderData.articleOrders) {
+        await db
+          .update(articles)
+          .set({ displayOrder: item.displayOrder })
+          .where(eq(articles.id, item.id));
+      }
+      return true;
+    } catch (error) {
+      console.error('Error reordering articles:', error);
+      return false;
+    }
+  }
+
+  async getArticlesOrderedByDisplay(): Promise<Article[]> {
+    return await db
+      .select()
+      .from(articles)
+      .orderBy(asc(articles.displayOrder), desc(articles.publishedAt));
   }
 }
 
