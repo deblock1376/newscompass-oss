@@ -28,6 +28,12 @@ export const articles = pgTable("articles", {
   displayOrder: integer("display_order").default(0),
 });
 
+export const deletedArticles = pgTable("deleted_articles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sourceUrl: text("source_url").notNull().unique(),
+  deletedAt: timestamp("deleted_at").defaultNow(),
+});
+
 export const insertSourceSchema = createInsertSchema(sources).omit({
   id: true,
   createdAt: true,
@@ -38,10 +44,17 @@ export const insertArticleSchema = createInsertSchema(articles).omit({
   scrapedAt: true,
 });
 
+export const insertDeletedArticleSchema = createInsertSchema(deletedArticles).omit({
+  id: true,
+  deletedAt: true,
+});
+
 export type InsertSource = z.infer<typeof insertSourceSchema>;
 export type Source = typeof sources.$inferSelect;
 export type InsertArticle = z.infer<typeof insertArticleSchema>;
 export type Article = typeof articles.$inferSelect;
+export type InsertDeletedArticle = z.infer<typeof insertDeletedArticleSchema>;
+export type DeletedArticle = typeof deletedArticles.$inferSelect;
 
 // Chat interface schemas
 export const chatQuerySchema = z.object({
