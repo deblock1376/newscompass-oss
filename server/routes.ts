@@ -384,6 +384,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/admin/articles/:id", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    try {
+      const deleted = await storage.deleteArticle(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Article not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete article" });
+    }
+  });
+
   app.post("/api/admin/logout", async (req, res) => {
     req.session.isAdmin = false;
     res.json({ success: true });
