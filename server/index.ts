@@ -17,6 +17,9 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Trust proxy for secure cookies to work behind load balancers/proxies
+app.set('trust proxy', 1);
+
 // Session configuration for admin authentication
 // Use PostgreSQL-backed sessions for production/Autoscale, fallback to MemoryStore for development
 let sessionStore: any;
@@ -24,11 +27,16 @@ let sessionStore: any;
 if (process.env.DATABASE_URL) {
   const PgSession = connectPgSimple(session);
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  
   sessionStore = new PgSession({
     pool,
     tableName: 'session',
-    createTableIfMissing: true
+    createTableIfMissing: true,
+    errorLog: (error: Error) => {
+      console.error('Session store error:', error);
+    }
   });
+  
   log('Using PostgreSQL session store');
 } else {
   const MemStore = MemoryStore(session);
@@ -45,6 +53,8 @@ app.use(session({
   store: sessionStore,
   cookie: {
     secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     maxAge: 1000 * 60 * 60 * 24 // 24 hours
   }
 }));
