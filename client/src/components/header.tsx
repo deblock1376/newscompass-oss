@@ -1,4 +1,4 @@
-import { Plus, Bell, Menu, Settings, Leaf, Clock } from "lucide-react";
+import { Bell, Leaf, Clock, RefreshCcw } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -98,25 +98,18 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             
             <Button
               variant="outline"
-              size="sm"
-              className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              size={isMobile ? "icon" : "sm"}
+              className="flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               onClick={handleScrapeClick}
               disabled={scrapeMutation.isPending}
+              aria-label="Gather News"
+              aria-busy={scrapeMutation.isPending}
+              title="Gather News"
               data-testid="button-scrape"
             >
-              <i className="fas fa-sync-alt text-sm"></i>
-              <span>{scrapeMutation.isPending ? "Gathering..." : "Gather News"}</span>
+              <RefreshCcw className={`h-4 w-4 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
+              {!isMobile && <span>{scrapeMutation.isPending ? "Gathering..." : "Gather News"}</span>}
             </Button>
-
-            {isMobile && (
-              <Button
-                variant="ghost"
-                size="icon"
-                data-testid="button-mobile-menu"
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            )}
           </div>
         </div>
       </nav>
