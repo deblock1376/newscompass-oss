@@ -10,6 +10,11 @@ import { z } from "zod";
 export async function registerRoutes(app: Express): Promise<Server> {
   const scraper = new ArticleScraper();
 
+  // Health check endpoint for deployment
+  app.get("/api/health", (_req, res) => {
+    res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
   // Sources routes
   app.get("/api/sources", async (req, res) => {
     try {

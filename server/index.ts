@@ -2,6 +2,8 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
+import { Pool } from "@neondatabase/serverless";
 import MemoryStore from "memorystore";
 
 // Extend Express Request type for session
@@ -16,16 +18,33 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 // Session configuration for admin authentication
-const MemStore = MemoryStore(session);
+// Use PostgreSQL-backed sessions for production/Autoscale, fallback to MemoryStore for development
+let sessionStore: any;
+
+if (process.env.DATABASE_URL) {
+  const PgSession = connectPgSimple(session);
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  sessionStore = new PgSession({
+    pool,
+    tableName: 'session',
+    createTableIfMissing: true
+  });
+  log('Using PostgreSQL session store');
+} else {
+  const MemStore = MemoryStore(session);
+  sessionStore = new MemStore({
+    checkPeriod: 86400000 // prune expired entries every 24h
+  });
+  log('Warning: Using in-memory session store (not compatible with Autoscale). Set DATABASE_URL for production.');
+}
+
 app.use(session({
   secret: process.env.SESSION_SECRET || 'news-compass-secret-key',
   resave: false,
   saveUninitialized: false,
-  store: new MemStore({
-    checkPeriod: 86400000 // prune expired entries every 24h
-  }),
+  store: sessionStore,
   cookie: {
-    secure: false, // set to true in production with HTTPS
+    secure: process.env.NODE_ENV === 'production',
     maxAge: 1000 * 60 * 60 * 24 // 24 hours
   }
 }));
