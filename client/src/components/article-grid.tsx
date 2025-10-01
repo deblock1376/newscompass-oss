@@ -84,6 +84,18 @@ export default function ArticleGrid({
     <div data-testid="article-grid">
       {/* Large Featured Headline */}
       <div className="mb-8 pb-6 border-b-2 leaf-divider">
+        {featuredArticle.showImage && featuredArticle.imageUrl && (
+          <div className="mb-4">
+            <img 
+              src={featuredArticle.imageUrl}
+              alt={featuredArticle.title}
+              className="w-full max-h-96 object-cover rounded-lg"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          </div>
+        )}
         <a 
           href={featuredArticle.sourceUrl}
           target="_blank"
@@ -121,6 +133,18 @@ export default function ArticleGrid({
           <div key={columnIndex} className="space-y-4">
             {columnArticles.map((article) => (
               <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
+                {article.showImage && article.imageUrl && (
+                  <div className="mb-2">
+                    <img 
+                      src={article.imageUrl}
+                      alt={article.title}
+                      className="w-full h-48 object-cover rounded"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  </div>
+                )}
                 <a 
                   href={article.sourceUrl}
                   target="_blank"
