@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
@@ -66,6 +68,20 @@ export default function AdminPage() {
   const reorderMutation = useMutation({
     mutationFn: async (articleOrders: Array<{ id: string; displayOrder: number }>) => {
       const response = await apiRequest("POST", "/api/admin/reorder", { articleOrders });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+    },
+  });
+
+  const toggleImageMutation = useMutation({
+    mutationFn: async ({ articleId, showImage }: { articleId: string; showImage: boolean }) => {
+      const response = await apiRequest("POST", "/api/admin/article/toggle-image", { 
+        articleId, 
+        showImage 
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -190,6 +206,22 @@ export default function AdminPage() {
                                 <GripVertical className="h-5 w-5" />
                               </div>
                               
+                              {article.imageUrl && (
+                                <div className="flex-shrink-0">
+                                  <div className="w-24 h-24 rounded overflow-hidden bg-muted border border-border">
+                                    <img 
+                                      src={article.imageUrl} 
+                                      alt={article.title}
+                                      className="w-full h-full object-cover"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full flex items-center justify-center text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>';
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                              
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex-1">
@@ -216,7 +248,7 @@ export default function AdminPage() {
                                     )}
                                     
                                     {article.categories && article.categories.length > 0 && (
-                                      <div className="flex flex-wrap gap-1">
+                                      <div className="flex flex-wrap gap-1 mb-3">
                                         {article.categories.slice(0, 3).map((category, idx) => (
                                           <Badge key={idx} variant="outline" className="text-xs">
                                             {category}
@@ -227,6 +259,29 @@ export default function AdminPage() {
                                             +{article.categories.length - 3} more
                                           </Badge>
                                         )}
+                                      </div>
+                                    )}
+                                    
+                                    {article.imageUrl && (
+                                      <div className="flex items-center gap-2 pt-2 border-t border-border">
+                                        <Switch
+                                          id={`show-image-${article.id}`}
+                                          checked={article.showImage || false}
+                                          onCheckedChange={(checked) => {
+                                            toggleImageMutation.mutate({
+                                              articleId: article.id,
+                                              showImage: checked,
+                                            });
+                                          }}
+                                          data-testid={`switch-show-image-${article.id}`}
+                                        />
+                                        <Label 
+                                          htmlFor={`show-image-${article.id}`}
+                                          className="text-sm text-muted-foreground cursor-pointer flex items-center gap-1"
+                                        >
+                                          <ImageIcon className="h-3 w-3" />
+                                          Show image on site
+                                        </Label>
                                       </div>
                                     )}
                                   </div>
