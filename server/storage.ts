@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, sources, articles } from "@shared/schema";
+import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, sources, articles, deletedArticles } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -29,6 +29,9 @@ export interface IStorage {
   getArticlesOrderedByDisplay(): Promise<Article[]>;
   updateArticleImageVisibility(articleId: string, showImage: boolean): Promise<boolean>;
   deleteArticle(id: string): Promise<boolean>;
+  
+  // Deleted articles tracking
+  isArticleDeleted(sourceUrl: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -181,10 +184,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteArticle(id: string): Promise<boolean> {
     try {
+      // First get the article to retrieve its sourceUrl
+      const article = await this.getArticle(id);
+      if (!article) {
+        return false;
+      }
+
+      // Save the sourceUrl to deletedArticles table
+      await db.insert(deletedArticles).values({ sourceUrl: article.sourceUrl }).onConflictDoNothing();
+
+      // Delete the article
       const result = await db.delete(articles).where(eq(articles.id, id));
       return (result.rowCount || 0) > 0;
     } catch (error) {
       console.error('Error deleting article:', error);
+      return false;
+    }
+  }
+
+  async isArticleDeleted(sourceUrl: string): Promise<boolean> {
+    try {
+      const result = await db.select().from(deletedArticles).where(eq(deletedArticles.sourceUrl, sourceUrl)).limit(1);
+      return result.length > 0;
+    } catch (error) {
+      console.error('Error checking if article is deleted:', error);
       return false;
     }
   }

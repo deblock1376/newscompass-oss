@@ -64,6 +64,12 @@ export class ArticleScraper {
           continue; // Skip if no URL or already exists
         }
 
+        // Check if article was previously deleted
+        const isDeleted = await storage.isArticleDeleted(articleUrl);
+        if (isDeleted) {
+          continue; // Skip deleted articles
+        }
+
         const article = await this.parseRSSItem(item, source);
         if (article) {
           await storage.createArticle(article);
