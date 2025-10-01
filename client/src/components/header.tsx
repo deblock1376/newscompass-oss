@@ -99,7 +99,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             <Button
               variant="outline"
               size={isMobile ? "icon" : "sm"}
-              className="flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700 focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
               onClick={handleScrapeClick}
               disabled={scrapeMutation.isPending}
               aria-label="Gather News"
