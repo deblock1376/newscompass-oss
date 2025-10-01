@@ -92,7 +92,7 @@ export default function AdminPage() {
 
   const deleteArticleMutation = useMutation({
     mutationFn: async (articleId: string) => {
-      const response = await apiRequest("DELETE", `/api/admin/articles/${articleId}`, {});
+      const response = await apiRequest("DELETE", `/api/admin/articles/${articleId}`);
       return response.ok;
     },
     onSuccess: () => {
