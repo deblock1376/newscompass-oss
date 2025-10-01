@@ -1,6 +1,6 @@
 import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, sources, articles } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, ilike, desc, inArray, asc } from "drizzle-orm";
+import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Sources
@@ -72,6 +72,14 @@ export class DatabaseStorage implements IStorage {
     let query = db.select().from(articles);
     
     const conditions = [];
+
+    // Filter articles to only show those from the past 7 days
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const cutoff = sevenDaysAgo.toISOString();
+    conditions.push(
+      sql`(${articles.publishedAt} >= ${cutoff} OR ${articles.scrapedAt} >= ${cutoff})`
+    );
 
     if (filters?.search) {
       const searchLower = `%${filters.search.toLowerCase()}%`;
