@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -23,6 +23,7 @@ export const articles = pgTable("articles", {
   publishedAt: timestamp("published_at"),
   categories: json("categories").$type<string[]>().default([]),
   imageUrl: text("image_url"),
+  showImage: boolean("show_image").default(false),
   scrapedAt: timestamp("scraped_at").defaultNow(),
   displayOrder: integer("display_order").default(0),
 });
@@ -94,6 +95,12 @@ export const reorderArticlesSchema = z.object({
   })),
 });
 
+export const updateArticleImageSchema = z.object({
+  articleId: z.string(),
+  showImage: z.boolean(),
+});
+
 export type AdminAuth = z.infer<typeof adminAuthSchema>;
 export type UpdateArticleOrder = z.infer<typeof updateArticleOrderSchema>;
 export type ReorderArticles = z.infer<typeof reorderArticlesSchema>;
+export type UpdateArticleImage = z.infer<typeof updateArticleImageSchema>;
