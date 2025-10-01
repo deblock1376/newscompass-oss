@@ -28,6 +28,7 @@ export interface IStorage {
   reorderArticles(reorderData: ReorderArticles): Promise<boolean>;
   getArticlesOrderedByDisplay(): Promise<Article[]>;
   updateArticleImageVisibility(articleId: string, showImage: boolean): Promise<boolean>;
+  deleteArticle(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -166,6 +167,16 @@ export class DatabaseStorage implements IStorage {
       return result.length > 0;
     } catch (error) {
       console.error('Error updating article image visibility:', error);
+      return false;
+    }
+  }
+
+  async deleteArticle(id: string): Promise<boolean> {
+    try {
+      const result = await db.delete(articles).where(eq(articles.id, id));
+      return (result.rowCount || 0) > 0;
+    } catch (error) {
+      console.error('Error deleting article:', error);
       return false;
     }
   }
