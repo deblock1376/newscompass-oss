@@ -8,15 +8,17 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2 } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
+import SourceManagerModal from "@/components/source-manager-modal";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
 
   // Check if already authenticated on page load
   useEffect(() => {
@@ -162,15 +164,25 @@ export default function AdminPage() {
       <div className="border-b border-border bg-card">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold text-primary">Article Management</h1>
-          <Button
-            variant="outline"
-            onClick={() => logoutMutation.mutate()}
-            disabled={logoutMutation.isPending}
-            data-testid="button-admin-logout"
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Logout
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsSourceManagerOpen(true)}
+              data-testid="button-add-sources"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Sources
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
+              data-testid="button-admin-logout"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -342,6 +354,11 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      <SourceManagerModal 
+        isOpen={isSourceManagerOpen} 
+        onClose={() => setIsSourceManagerOpen(false)} 
+      />
     </div>
   );
 }
