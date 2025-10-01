@@ -102,13 +102,13 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700 focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
               onClick={handleScrapeClick}
               disabled={scrapeMutation.isPending}
-              aria-label="Gather News"
+              aria-label="Gather"
               aria-busy={scrapeMutation.isPending}
-              title="Gather News"
+              title="Gather"
               data-testid="button-scrape"
             >
               <RefreshCcw className={`h-4 w-4 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
-              {!isMobile && <span>{scrapeMutation.isPending ? "Gathering..." : "Gather News"}</span>}
+              {!isMobile && <span>{scrapeMutation.isPending ? "Gathering..." : "Gather"}</span>}
             </Button>
           </div>
         </div>
