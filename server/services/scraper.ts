@@ -8,7 +8,13 @@ export class ArticleScraper {
   constructor() {
     this.rssParser = new RSSParser({
       customFields: {
-        item: ['description', 'content:encoded', 'dc:creator']
+        item: [
+          'description',
+          'content:encoded',
+          'dc:creator',
+          ['media:content', 'media:content'],
+          ['media:thumbnail', 'media:thumbnail']
+        ]
       }
     });
   }
@@ -108,6 +114,9 @@ export class ArticleScraper {
       }
     }
 
+    // Extract image URL using multiple methods
+    const imageUrl = this.extractImageUrl(item);
+
     // Use source categories as article categories
     const categories = source.categories || [];
 
@@ -119,8 +128,54 @@ export class ArticleScraper {
       sourceUrl: item.link,
       publishedAt,
       categories: Array.isArray(categories) ? categories : [],
-      imageUrl: null // Could be enhanced to extract images from RSS
+      imageUrl,
+      showImage: false // Default to hidden until admin enables
     };
+  }
+
+  private extractImageUrl(item: any): string | null {
+    // Method 1: Check enclosure tags for images
+    if (item.enclosure && item.enclosure.url) {
+      const type = item.enclosure.type || '';
+      if (type.startsWith('image/')) {
+        return item.enclosure.url;
+      }
+    }
+
+    // Method 2: Check media:content for images
+    if (item['media:content']) {
+      const mediaContent = Array.isArray(item['media:content']) 
+        ? item['media:content'][0] 
+        : item['media:content'];
+      if (mediaContent && mediaContent.$ && mediaContent.$.url) {
+        const medium = mediaContent.$.medium || '';
+        const type = mediaContent.$.type || '';
+        if (medium === 'image' || type.startsWith('image/')) {
+          return mediaContent.$.url;
+        }
+      }
+    }
+
+    // Method 3: Check media:thumbnail
+    if (item['media:thumbnail']) {
+      const thumbnail = Array.isArray(item['media:thumbnail'])
+        ? item['media:thumbnail'][0]
+        : item['media:thumbnail'];
+      if (thumbnail && thumbnail.$ && thumbnail.$.url) {
+        return thumbnail.$.url;
+      }
+    }
+
+    // Method 4: Extract first img tag from content
+    const contentToSearch = item['content:encoded'] || item.description || '';
+    if (contentToSearch) {
+      const imgMatch = contentToSearch.match(/<img[^>]+src=["']([^"']+)["']/i);
+      if (imgMatch && imgMatch[1]) {
+        return imgMatch[1];
+      }
+    }
+
+    return null;
   }
 
   private stripHtml(html: string): string {
