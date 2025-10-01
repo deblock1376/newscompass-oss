@@ -123,6 +123,28 @@ export default function AdminPage() {
     reorderMutation.mutate(articleOrders);
   };
 
+  const handleOrderChange = (articleId: string, newPosition: number) => {
+    if (!articles) return;
+    
+    // Validate the new position
+    const position = Math.max(1, Math.min(newPosition, articles.length));
+    const currentIndex = articles.findIndex(a => a.id === articleId);
+    
+    if (currentIndex === -1 || position === currentIndex + 1) return;
+    
+    // Create new order
+    const reorderedArticles = Array.from(articles);
+    const [removed] = reorderedArticles.splice(currentIndex, 1);
+    reorderedArticles.splice(position - 1, 0, removed);
+
+    const articleOrders = reorderedArticles.map((article, index) => ({
+      id: article.id,
+      displayOrder: index,
+    }));
+
+    reorderMutation.mutate(articleOrders);
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -188,9 +210,9 @@ export default function AdminPage() {
 
       <div className="max-w-6xl mx-auto p-4">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold mb-2">Drag to Reorder Articles</h2>
+          <h2 className="text-lg font-semibold mb-2">Reorder Articles</h2>
           <p className="text-sm text-muted-foreground">
-            Drag articles to change their display order on the homepage. The first article will appear at the top.
+            Drag articles or change position numbers to reorder. The first article will appear at the top of the homepage.
           </p>
         </div>
 
@@ -253,9 +275,38 @@ export default function AdminPage() {
                                     </h3>
                                     
                                     <div className="flex items-center gap-2 mb-2">
-                                      <Badge variant="secondary" className="text-xs">
-                                        Order: {index + 1}
-                                      </Badge>
+                                      <div className="flex items-center gap-1.5">
+                                        <Label htmlFor={`order-${article.id}`} className="text-xs text-muted-foreground">
+                                          Position:
+                                        </Label>
+                                        <Input
+                                          id={`order-${article.id}`}
+                                          type="number"
+                                          min="1"
+                                          max={articles.length}
+                                          defaultValue={index + 1}
+                                          key={`${article.id}-${index}`}
+                                          onBlur={(e) => {
+                                            const newPos = parseInt(e.target.value);
+                                            if (!isNaN(newPos) && newPos !== index + 1) {
+                                              handleOrderChange(article.id, newPos);
+                                            }
+                                          }}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                              const newPos = parseInt(e.currentTarget.value);
+                                              if (!isNaN(newPos) && newPos !== index + 1) {
+                                                handleOrderChange(article.id, newPos);
+                                              }
+                                            }
+                                          }}
+                                          className="w-16 h-7 text-xs text-center"
+                                          data-testid={`input-order-${article.id}`}
+                                        />
+                                        <span className="text-xs text-muted-foreground">
+                                          of {articles.length}
+                                        </span>
+                                      </div>
                                       {article.publishedAt && (
                                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                           <Calendar className="h-3 w-3" />
