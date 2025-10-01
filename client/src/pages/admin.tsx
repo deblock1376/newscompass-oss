@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
@@ -83,6 +83,17 @@ export default function AdminPage() {
         showImage 
       });
       return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+    },
+  });
+
+  const deleteArticleMutation = useMutation({
+    mutationFn: async (articleId: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/articles/${articleId}`, {});
+      return response.ok;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
@@ -262,40 +273,54 @@ export default function AdminPage() {
                                       </div>
                                     )}
                                     
-                                    {article.imageUrl && (
-                                      <div className="flex items-center gap-2 pt-2 border-t border-border">
-                                        <Switch
-                                          id={`show-image-${article.id}`}
-                                          checked={article.showImage || false}
-                                          onCheckedChange={(checked) => {
-                                            toggleImageMutation.mutate({
-                                              articleId: article.id,
-                                              showImage: checked,
-                                            });
-                                          }}
-                                          data-testid={`switch-show-image-${article.id}`}
-                                        />
-                                        <Label 
-                                          htmlFor={`show-image-${article.id}`}
-                                          className="text-sm text-muted-foreground cursor-pointer flex items-center gap-1"
-                                        >
-                                          <ImageIcon className="h-3 w-3" />
-                                          Show image on site
-                                        </Label>
-                                      </div>
-                                    )}
+                                    <div className="flex items-center gap-2 pt-2 border-t border-border">
+                                      <Switch
+                                        id={`show-image-${article.id}`}
+                                        checked={article.showImage || false}
+                                        disabled={!article.imageUrl}
+                                        onCheckedChange={(checked) => {
+                                          toggleImageMutation.mutate({
+                                            articleId: article.id,
+                                            showImage: checked,
+                                          });
+                                        }}
+                                        data-testid={`switch-show-image-${article.id}`}
+                                      />
+                                      <Label 
+                                        htmlFor={`show-image-${article.id}`}
+                                        className={`text-sm cursor-pointer flex items-center gap-1 ${!article.imageUrl ? 'text-muted-foreground/50' : 'text-muted-foreground'}`}
+                                      >
+                                        <ImageIcon className="h-3 w-3" />
+                                        Show image on site {!article.imageUrl && '(no image)'}
+                                      </Label>
+                                    </div>
                                   </div>
                                   
-                                  {article.sourceUrl && (
+                                  <div className="flex gap-1">
+                                    {article.sourceUrl && (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => window.open(article.sourceUrl, '_blank')}
+                                        data-testid={`button-view-article-${article.id}`}
+                                      >
+                                        <ExternalLink className="h-4 w-4" />
+                                      </Button>
+                                    )}
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      onClick={() => window.open(article.sourceUrl, '_blank')}
-                                      data-testid={`button-view-article-${article.id}`}
+                                      onClick={() => {
+                                        if (confirm(`Are you sure you want to delete "${article.title}"? This cannot be undone.`)) {
+                                          deleteArticleMutation.mutate(article.id);
+                                        }
+                                      }}
+                                      data-testid={`button-delete-article-${article.id}`}
+                                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
                                     >
-                                      <ExternalLink className="h-4 w-4" />
+                                      <Trash2 className="h-4 w-4" />
                                     </Button>
-                                  )}
+                                  </div>
                                 </div>
                               </div>
                             </div>
