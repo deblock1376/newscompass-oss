@@ -90,7 +90,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             </Link>
             
             {lastUpdated && (
-              <div className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">
                 <Clock className="h-3.5 w-3.5" />
                 <span>Updated {formatDistanceToNow(lastUpdated, { addSuffix: true })}</span>
               </div>
@@ -106,14 +106,6 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             >
               <i className="fas fa-sync-alt text-sm"></i>
               <span>{scrapeMutation.isPending ? "Gathering..." : "Gather News"}</span>
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              data-testid="button-notifications"
-            >
-              <Bell className="h-4 w-4" />
             </Button>
 
             {isMobile && (
