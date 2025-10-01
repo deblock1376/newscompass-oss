@@ -73,26 +73,6 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 <span>AI Analysis</span>
               </Button>
             </Link>
-            <Link href="/admin">
-              <Button
-                variant="outline"
-                size="sm"
-                className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                data-testid="button-admin"
-              >
-                <Settings className="h-4 w-4" />
-                <span>Admin</span>
-              </Button>
-            </Link>
-            
-            <Button
-              className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              onClick={onOpenSourceManager}
-              data-testid="button-add-source"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Source</span>
-            </Button>
             
             <Button
               variant="outline"
@@ -103,7 +83,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               data-testid="button-scrape"
             >
               <i className="fas fa-sync-alt text-sm"></i>
-              <span>{scrapeMutation.isPending ? "Scraping..." : "Scrape Now"}</span>
+              <span>{scrapeMutation.isPending ? "Gathering..." : "Gather News"}</span>
             </Button>
 
             <Button
