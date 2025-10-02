@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Filter, Settings, ExternalLink } from "lucide-react";
 
+const ARTICLES_PER_PAGE = 30;
+
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -20,12 +22,18 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
+  const [displayLimit, setDisplayLimit] = useState(ARTICLES_PER_PAGE);
 
   const { data: articles = [], isLoading } = useArticles({
     search: searchQuery,
     categories: selectedCategories,
     sourceIds: selectedSources,
   });
+  
+  // Reset display limit when filters change
+  useEffect(() => {
+    setDisplayLimit(ARTICLES_PER_PAGE);
+  }, [searchQuery, selectedCategories, selectedSources]);
 
   const { data: allSources = [], isLoading: sourcesLoading } = useSources();
   
@@ -70,6 +78,14 @@ export default function Home() {
   const handleCloseSourceManager = () => {
     setIsSourceManagerOpen(false);
   };
+
+  const handleLoadMore = () => {
+    setDisplayLimit(prev => prev + ARTICLES_PER_PAGE);
+  };
+
+  // Slice articles to show only up to displayLimit
+  const displayedArticles = articles.slice(0, displayLimit);
+  const hasMore = articles.length > displayLimit;
 
   return (
     <div className="min-h-screen bg-background eco-bg" data-testid="home-page">
@@ -142,12 +158,27 @@ export default function Home() {
         </div>
 
         <ArticleGrid 
-          articles={articles}
+          articles={displayedArticles}
           isLoading={isLoading}
           viewMode={viewMode}
           onArticleSelect={handleArticleSelect}
           data-testid="article-grid"
         />
+
+        {/* Load More Button */}
+        {!isLoading && hasMore && (
+          <div className="flex justify-center mt-8 mb-8">
+            <Button
+              onClick={handleLoadMore}
+              variant="outline"
+              size="lg"
+              className="px-8 py-6 text-base font-medium border-2 border-green-600 text-green-600 hover:bg-green-600 hover:text-white transition-colors"
+              data-testid="button-load-more"
+            >
+              Load More Articles ({articles.length - displayLimit} remaining)
+            </Button>
+          </div>
+        )}
 
         {/* Sources Box */}
         <Card className="mt-8 border-2 border-green-200 dark:border-green-800" data-testid="sources-box">
