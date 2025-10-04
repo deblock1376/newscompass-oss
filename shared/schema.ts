@@ -18,7 +18,7 @@ export const articles = pgTable("articles", {
   title: text("title").notNull(),
   summary: text("summary"),
   content: text("content"),
-  sourceId: varchar("source_id").references(() => sources.id),
+  sourceId: varchar("source_id").references(() => sources.id, { onDelete: "cascade" }),
   sourceUrl: text("source_url").notNull(),
   publishedAt: timestamp("published_at"),
   categories: json("categories").$type<string[]>().default([]),
