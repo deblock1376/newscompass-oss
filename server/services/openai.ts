@@ -105,7 +105,7 @@ Respond in JSON format:
       ],
       response_format: { type: "json_object" },
       temperature: 0.7,
-      max_tokens: 1500
+      max_tokens: 2500
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');

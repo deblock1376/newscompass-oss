@@ -145,6 +145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             content: article.content,
             publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
             sourceName: article.sourceName,
+            sourceUrl: article.sourceUrl,
             categories: article.categories || []
           }))
         );
