@@ -1,7 +1,5 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export interface ArticleCurationScore {
@@ -39,17 +37,15 @@ export async function curateArticles(articles: Array<{
     };
   }
 
-  // Prepare articles for analysis
+  // Prepare articles for analysis - only send essential data to reduce token usage
   const articlesForAnalysis = articles.map(article => ({
     id: article.id,
     title: article.title,
-    summary: article.summary || '',
+    summary: article.summary ? article.summary.substring(0, 200) : '',
     source: article.sourceName,
     sourceUrl: article.sourceUrl || '',
     publishedAt: article.publishedAt.toISOString(),
-    categories: article.categories,
-    // Include first 300 chars of content for better analysis
-    contentPreview: article.content ? article.content.substring(0, 300) + '...' : ''
+    categories: article.categories
   }));
 
   const prompt = `You are a seasoned news editor with 15+ years of experience curating breaking news from multiple sources. Your specialty is identifying trending stories, evaluating newsworthiness, and presenting balanced coverage with editorial insight.
@@ -72,7 +68,7 @@ INSTRUCTIONS:
 2. Assign priority levels: high (80-100), medium (50-79), low (1-49)
 3. Provide brief reasoning for each score focusing on editorial criteria
 4. Identify the most compelling story as the featured article
-5. Write a comprehensive 400-700 word editorial summary in markdown format that includes:
+5. Write a concise 250-400 word editorial summary in markdown format that includes:
    - Overview: What are the major themes emerging from today's stories?
    - Key Issues: Break down the most important developments Americans should track
    - National Impact: Why these stories matter for the country
@@ -90,13 +86,13 @@ Respond in JSON format:
       "priority": "high"
     }
   ],
-  "summary": "400-700 word comprehensive editorial summary in markdown format with embedded [Article Title](sourceUrl) links, structured with headers and clear sections covering major themes, key issues, national impact, and what to watch next",
+  "summary": "250-400 word concise editorial summary in markdown format with embedded [Article Title](sourceUrl) links, structured with headers and clear sections covering major themes, key issues, national impact, and what to watch next",
   "featuredArticleId": "id_of_most_compelling_story"
 }`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "system",
@@ -107,7 +103,9 @@ Respond in JSON format:
           content: prompt
         }
       ],
-      response_format: { type: "json_object" }
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+      max_tokens: 1500
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');

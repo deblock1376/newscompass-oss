@@ -10,6 +10,10 @@ if (!apiKey) {
 }
 const openai = apiKey ? new OpenAI({ apiKey }) : null;
 
+// Simple cache for suggestions (10 minute TTL)
+let suggestionsCache: { data: string[], timestamp: number } | null = null;
+const CACHE_TTL = 10 * 60 * 1000; // 10 minutes in milliseconds
+
 export interface ChatContext {
   conversationId: string;
   previousQueries: string[];
@@ -113,29 +117,23 @@ async function handleListQuery(query: ChatQuery, articles: any[]) {
     };
   }
 
+  // Optimize: send only titles, limit to 20 most recent articles
   const prompt = `You are a news search assistant. The user asked: "${query.query}"
 
-Available articles:
-${JSON.stringify(articles.map(a => ({
-  id: a.id,
-  title: a.title,
-  summary: a.summary,
-  sourceName: a.sourceName,
-  categories: a.categories,
-  publishedAt: a.publishedAt
-})), null, 2)}
+Available articles (by title):
+${articles.slice(0, 20).map(a => `- [${a.id}] ${a.title} (${a.sourceName})`).join('\n')}
 
-Find the most relevant articles for this query and explain what you found. Include article titles and sources. Rank by relevance.
+Find the most relevant articles for this query and explain what you found. Be concise.
 
 Respond in JSON format:
 {
-  "response": "Here are the articles I found that match your query...",
+  "response": "Here are the articles I found...",
   "relevantArticleIds": ["id1", "id2", "id3"],
-  "suggestions": ["suggested follow-up question 1", "suggested question 2"]
+  "suggestions": ["follow-up question 1", "follow-up question 2"]
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       {
         role: "system",
@@ -146,7 +144,9 @@ Respond in JSON format:
         content: prompt
       }
     ],
-    response_format: { type: "json_object" }
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+    max_tokens: 400
   });
 
   const result = JSON.parse(response.choices[0].message.content || '{}');
@@ -187,29 +187,23 @@ async function handleSummarizeQuery(query: ChatQuery, articles: any[]) {
     };
   }
 
+  // Optimize: send only titles to reduce tokens, limit to 15 articles
   const prompt = `You are a news analyst. The user asked: "${query.query}"
 
-Recent articles for context:
-${JSON.stringify(articles.slice(0, 20).map(a => ({
-  id: a.id,
-  title: a.title,
-  summary: a.summary,
-  sourceName: a.sourceName,
-  categories: a.categories,
-  publishedAt: a.publishedAt
-})), null, 2)}
+Recent article titles:
+${articles.slice(0, 15).map(a => `- [${a.id}] ${a.title} (${a.sourceName})`).join('\n')}
 
-Provide a comprehensive analysis or summary based on the query. Include insights, trends, and key takeaways.
+Provide concise analysis based on the query. Include insights and trends.
 
 Respond in JSON format:
 {
   "response": "Based on recent articles, here's my analysis...",
   "relevantArticleIds": ["id1", "id2"],
-  "suggestions": ["What about this aspect?", "How does this affect...?"]
+  "suggestions": ["follow-up question 1", "follow-up question 2"]
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       {
         role: "system",
@@ -220,7 +214,9 @@ Respond in JSON format:
         content: prompt
       }
     ],
-    response_format: { type: "json_object" }
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+    max_tokens: 600
   });
 
   const result = JSON.parse(response.choices[0].message.content || '{}');
@@ -262,35 +258,30 @@ async function handleGenerateQuery(query: ChatQuery, articles: any[]) {
   }
 
   const conversationContext = query.previousQueries.length > 0 
-    ? `Previous conversation: ${query.previousQueries.join(' → ')}`
+    ? `Previous: ${query.previousQueries.slice(-2).join(' → ')}`
     : '';
 
-  const prompt = `You are a knowledgeable news assistant having a conversation. 
+  // Optimize: send only titles for 10 most recent articles
+  const prompt = `You are a knowledgeable news assistant. 
 
 ${conversationContext}
 
-Current question: "${query.query}"
+Question: "${query.query}"
 
-Available news context:
-${JSON.stringify(articles.slice(0, 15).map(a => ({
-  id: a.id,
-  title: a.title,
-  summary: a.summary,
-  sourceName: a.sourceName,
-  categories: a.categories
-})), null, 2)}
+Recent news titles:
+${articles.slice(0, 10).map(a => `- [${a.id}] ${a.title}`).join('\n')}
 
-Provide a helpful, conversational response. Reference specific articles when relevant.
+Provide a helpful, conversational response. Be concise.
 
 Respond in JSON format:
 {
-  "response": "Conversational response addressing the user's question...",
+  "response": "Response addressing the user's question...",
   "relevantArticleIds": ["id1", "id2"],
-  "suggestions": ["Follow-up question 1", "Follow-up question 2"]
+  "suggestions": ["Follow-up 1", "Follow-up 2"]
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       {
         role: "system",
@@ -301,7 +292,9 @@ Respond in JSON format:
         content: prompt
       }
     ],
-    response_format: { type: "json_object" }
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+    max_tokens: 500
   });
 
   const result = JSON.parse(response.choices[0].message.content || '{}');
@@ -329,28 +322,40 @@ Respond in JSON format:
 }
 
 /**
- * Generate suggested queries based on current articles
+ * Generate suggested queries based on current articles (with 10-minute caching)
  */
 export async function generateSuggestedQueries(limit: number = 5): Promise<string[]> {
   try {
+    // Check cache first
+    if (suggestionsCache && (Date.now() - suggestionsCache.timestamp < CACHE_TTL)) {
+      console.log('Returning cached suggestions');
+      return suggestionsCache.data.slice(0, limit);
+    }
+    
     if (!openai) {
-      return [
+      const fallbackSuggestions = [
         "What are today's top stories?",
         "Show me recent investigations",
         "Find articles about climate change",
         "What's happening in politics?",
         "Tell me about nonprofit news"
-      ].slice(0, limit);
+      ];
+      
+      // Cache fallback too
+      suggestionsCache = {
+        data: fallbackSuggestions,
+        timestamp: Date.now()
+      };
+      
+      return fallbackSuggestions.slice(0, limit);
     }
 
     const articles = await storage.getArticles({ limit: 10 });
     
-    const prompt = `Based on these recent news articles, suggest ${limit} interesting questions users might ask:
+    // Only send titles to reduce token usage
+    const prompt = `Based on these recent news article titles, suggest ${limit} interesting questions users might ask:
 
-${JSON.stringify(articles.map(a => ({
-  title: a.title,
-  categories: a.categories
-})), null, 2)}
+${articles.map(a => `- ${a.title}`).join('\n')}
 
 Generate diverse, engaging questions that would help users discover relevant news.
 
@@ -360,7 +365,7 @@ Respond in JSON format:
 }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "system",
@@ -371,26 +376,45 @@ Respond in JSON format:
           content: prompt
         }
       ],
-      response_format: { type: "json_object" }
+      response_format: { type: "json_object" },
+      temperature: 0.8,
+      max_tokens: 300
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
-    return result.suggestions || [
+    const suggestions = result.suggestions || [
       "What are today's top stories?",
       "Show me recent investigations",
       "Find articles about climate change",
       "What's happening in politics?",
       "Tell me about nonprofit news"
     ];
+    
+    // Cache the results
+    suggestionsCache = {
+      data: suggestions,
+      timestamp: Date.now()
+    };
+    
+    console.log('Generated and cached new suggestions');
+    return suggestions.slice(0, limit);
 
   } catch (error) {
     console.error('Error generating suggested queries:', error);
-    return [
+    const fallbackSuggestions = [
       "What are today's top stories?",
       "Show me recent investigations", 
       "Find articles about climate change",
       "What's happening in politics?",
       "Tell me about nonprofit news"
     ];
+    
+    // Cache fallback
+    suggestionsCache = {
+      data: fallbackSuggestions,
+      timestamp: Date.now()
+    };
+    
+    return fallbackSuggestions;
   }
 }
