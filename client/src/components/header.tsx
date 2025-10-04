@@ -56,11 +56,12 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden sm:flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                aria-label="AI Analysis"
                 data-testid="button-summary"
               >
                 <Bell className="h-4 w-4" />
-                <span>AI Analysis</span>
+                <span className="hidden sm:inline">AI Analysis</span>
               </Button>
             </Link>
             
