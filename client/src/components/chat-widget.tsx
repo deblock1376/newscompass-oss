@@ -129,6 +129,26 @@ export default function ChatWidget() {
                     </div>
                   </div>
                 )}
+                
+                {/* Follow-up suggestions after messages */}
+                {!isLoading && chatState.followUpSuggestions && chatState.followUpSuggestions.length > 0 && (
+                  <div className="pt-2 space-y-2">
+                    <p className="text-xs text-muted-foreground">Continue the conversation:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {chatState.followUpSuggestions.slice(0, 3).map((query, index) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors text-xs"
+                          onClick={() => handleSuggestedQuery(query)}
+                          data-testid={`suggested-query-${index}`}
+                        >
+                          {query}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </ScrollArea>

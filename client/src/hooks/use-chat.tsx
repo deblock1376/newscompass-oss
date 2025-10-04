@@ -6,6 +6,7 @@ interface ChatState {
   messages: ChatMessage[];
   conversationId: string | null;
   isOpen: boolean;
+  followUpSuggestions: string[];
 }
 
 interface ChatHook {
@@ -30,6 +31,7 @@ export function useChat(): ChatHook {
     messages: [],
     conversationId: null,
     isOpen: false,
+    followUpSuggestions: [],
   });
 
   // Fetch suggested queries
@@ -93,6 +95,7 @@ export function useChat(): ChatHook {
         ...prev,
         conversationId: response.conversationId,
         messages: [...prev.messages, userMessage, assistantMessage],
+        followUpSuggestions: response.suggestedQueries || [],
       }));
 
       // Invalidate suggestions to get fresh ones
@@ -118,6 +121,7 @@ export function useChat(): ChatHook {
       ...prev,
       messages: [],
       conversationId: null,
+      followUpSuggestions: [],
     }));
   }, []);
 
