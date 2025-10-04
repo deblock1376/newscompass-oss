@@ -1,10 +1,8 @@
-import { Bell, Leaf, Clock, RefreshCcw } from "lucide-react";
+import { Bell, Leaf, Clock } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { type Article } from "@shared/schema";
 
@@ -15,34 +13,11 @@ interface HeaderProps {
 
 export default function Header({ onOpenSourceManager }: HeaderProps) {
   const isMobile = useIsMobile();
-  const { toast } = useToast();
 
   // Get most recent article to show last update time
   const { data: articles } = useQuery<Article[]>({
     queryKey: ["/api/articles"],
   });
-
-  const scrapeMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/scrape"),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-      toast({
-        title: "Success",
-        description: "Articles scraped successfully from all sources",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to scrape articles",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleScrapeClick = () => {
-    scrapeMutation.mutate();
-  };
 
   // Find the most recently scraped article
   const lastUpdated = articles?.reduce((latest, article) => {
@@ -95,21 +70,6 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 <span>Updated {formatDistanceToNow(lastUpdated, { addSuffix: true })}</span>
               </div>
             )}
-            
-            <Button
-              variant="outline"
-              size={isMobile ? "icon" : "sm"}
-              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700 focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
-              onClick={handleScrapeClick}
-              disabled={scrapeMutation.isPending}
-              aria-label="Gather"
-              aria-busy={scrapeMutation.isPending}
-              title="Gather"
-              data-testid="button-scrape"
-            >
-              <RefreshCcw className={`h-4 w-4 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
-              {!isMobile && <span>{scrapeMutation.isPending ? "Gathering..." : "Gather"}</span>}
-            </Button>
           </div>
         </div>
       </nav>

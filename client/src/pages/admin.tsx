@@ -7,18 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { type Article } from "@shared/schema";
+import { type Article, type Source } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
+import { useToast } from "@/hooks/use-toast";
+import { useSources } from "@/hooks/use-sources";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState("");
   const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
+  const [editingSource, setEditingSource] = useState<Source | null>(null);
+  const [activeTab, setActiveTab] = useState("articles");
+  const { toast } = useToast();
 
   // Check if already authenticated on page load
   useEffect(() => {
@@ -40,6 +46,8 @@ export default function AdminPage() {
     queryKey: ["/api/admin/articles"],
     enabled: isAuthenticated,
   });
+
+  const { data: sources, isLoading: sourcesLoading } = useSources();
 
   const authMutation = useMutation({
     mutationFn: async (password: string) => {
@@ -100,6 +108,46 @@ export default function AdminPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
       queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+    },
+  });
+
+  const scrapeMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/scrape"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      toast({
+        title: "Success",
+        description: "Articles scraped successfully from all sources",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to scrape articles",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteSourceMutation = useMutation({
+    mutationFn: async (sourceId: string) => {
+      const response = await apiRequest("DELETE", `/api/sources/${sourceId}`);
+      return response.ok;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
+      toast({
+        title: "Success",
+        description: "Source deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete source",
+        variant: "destructive",
+      });
     },
   });
 
@@ -184,31 +232,44 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-border bg-card">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-primary">Article Management</h1>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setIsSourceManagerOpen(true)}
-              data-testid="button-add-sources"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Sources
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => logoutMutation.mutate()}
-              disabled={logoutMutation.isPending}
-              data-testid="button-admin-logout"
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
-            </Button>
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <h1 className="text-2xl font-bold text-primary">Admin Panel</h1>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700"
+                onClick={() => scrapeMutation.mutate()}
+                disabled={scrapeMutation.isPending}
+                data-testid="button-scrape"
+              >
+                <RefreshCcw className={`h-4 w-4 mr-2 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
+                {scrapeMutation.isPending ? "Gathering..." : "Gather"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+                data-testid="button-admin-logout"
+              >
+                <LogOut className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
+            </div>
           </div>
+          
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 max-w-md">
+              <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
+              <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsContent value="articles" className="mt-0">
         <div className="mb-6">
           <h2 className="text-lg font-semibold mb-2">Reorder Articles</h2>
           <p className="text-sm text-muted-foreground">
@@ -404,11 +465,118 @@ export default function AdminPage() {
             Updating order...
           </div>
         )}
+          </TabsContent>
+
+          <TabsContent value="sources" className="mt-0">
+            <div className="mb-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold mb-2">Manage Sources</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Add, edit, or delete news sources. Only active sources will be scraped.
+                  </p>
+                </div>
+                <Button
+                  onClick={() => setIsSourceManagerOpen(true)}
+                  data-testid="button-add-source"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Source
+                </Button>
+              </div>
+            </div>
+
+            {sourcesLoading ? (
+              <div className="text-center py-8">Loading sources...</div>
+            ) : !sources?.length ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No sources found. Add a source to get started.
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {sources.map((source) => (
+                  <Card key={source.id} data-testid={`source-card-${source.id}`}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="font-medium text-foreground">{source.name}</h3>
+                            <Badge variant={source.isActive === "true" ? "default" : "secondary"}>
+                              {source.isActive === "true" ? "Active" : "Inactive"}
+                            </Badge>
+                          </div>
+                          
+                          <div className="space-y-1 text-sm">
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                              <Globe className="h-3 w-3" />
+                              <a 
+                                href={source.url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="hover:text-primary hover:underline"
+                                data-testid={`link-source-url-${source.id}`}
+                              >
+                                {source.url}
+                              </a>
+                            </div>
+                            {source.rssUrl && (
+                              <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                                RSS: {source.rssUrl}
+                              </div>
+                            )}
+                          </div>
+                          
+                          {source.categories && source.categories.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {source.categories.map((category, idx) => (
+                                <Badge key={idx} variant="outline" className="text-xs">
+                                  {category}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingSource(source)}
+                            data-testid={`button-edit-source-${source.id}`}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (confirm(`Are you sure you want to delete "${source.name}"? This cannot be undone.`)) {
+                                deleteSourceMutation.mutate(source.id);
+                              }
+                            }}
+                            data-testid={`button-delete-source-${source.id}`}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       <SourceManagerModal 
-        isOpen={isSourceManagerOpen} 
-        onClose={() => setIsSourceManagerOpen(false)} 
+        isOpen={isSourceManagerOpen || !!editingSource} 
+        onClose={() => {
+          setIsSourceManagerOpen(false);
+          setEditingSource(null);
+        }}
+        editingSource={editingSource}
       />
     </div>
   );

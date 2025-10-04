@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertSourceSchema, type InsertSource } from "@shared/schema";
+import { insertSourceSchema, type InsertSource, type Source } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 interface SourceManagerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  editingSource?: Source | null;
 }
 
 const availableCategories = [
@@ -29,10 +30,11 @@ const availableCategories = [
   "Community",
 ];
 
-export default function SourceManagerModal({ isOpen, onClose }: SourceManagerModalProps) {
+export default function SourceManagerModal({ isOpen, onClose, editingSource }: SourceManagerModalProps) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const isEditing = !!editingSource;
 
   const form = useForm<InsertSource>({
     resolver: zodResolver(insertSourceSchema),
@@ -44,6 +46,29 @@ export default function SourceManagerModal({ isOpen, onClose }: SourceManagerMod
       isActive: "true",
     },
   });
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editingSource) {
+      form.reset({
+        name: editingSource.name,
+        url: editingSource.url,
+        rssUrl: editingSource.rssUrl || "",
+        categories: editingSource.categories || [],
+        isActive: editingSource.isActive,
+      });
+      setSelectedCategories(editingSource.categories || []);
+    } else {
+      form.reset({
+        name: "",
+        url: "",
+        rssUrl: "",
+        categories: [],
+        isActive: "true",
+      });
+      setSelectedCategories([]);
+    }
+  }, [editingSource, form]);
 
   const createSourceMutation = useMutation({
     mutationFn: (data: InsertSource) => apiRequest("POST", "/api/sources", data),
@@ -59,6 +84,25 @@ export default function SourceManagerModal({ isOpen, onClose }: SourceManagerMod
       toast({
         title: "Error",
         description: "Failed to add source",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateSourceMutation = useMutation({
+    mutationFn: (data: InsertSource) => apiRequest("PUT", `/api/sources/${editingSource?.id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
+      toast({
+        title: "Success",
+        description: "Source updated successfully",
+      });
+      handleClose();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update source",
         variant: "destructive",
       });
     },
@@ -112,17 +156,25 @@ export default function SourceManagerModal({ isOpen, onClose }: SourceManagerMod
   };
 
   const onSubmit = (data: InsertSource) => {
-    createSourceMutation.mutate({
+    const submissionData = {
       ...data,
       categories: selectedCategories,
-    });
+    };
+    
+    if (isEditing) {
+      updateSourceMutation.mutate(submissionData);
+    } else {
+      createSourceMutation.mutate(submissionData);
+    }
   };
+
+  const isPending = createSourceMutation.isPending || updateSourceMutation.isPending;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden" data-testid="source-manager-modal">
         <DialogHeader className="flex flex-row items-center justify-between">
-          <DialogTitle>Manage News Sources</DialogTitle>
+          <DialogTitle>{isEditing ? "Edit Source" : "Add News Source"}</DialogTitle>
           <Button
             variant="ghost"
             size="icon"
@@ -196,10 +248,13 @@ export default function SourceManagerModal({ isOpen, onClose }: SourceManagerMod
               <Button
                 type="submit"
                 className="flex-1"
-                disabled={createSourceMutation.isPending}
-                data-testid="button-add-source"
+                disabled={isPending}
+                data-testid={isEditing ? "button-update-source" : "button-add-source"}
               >
-                {createSourceMutation.isPending ? "Adding..." : "Add Source"}
+                {isPending 
+                  ? (isEditing ? "Updating..." : "Adding...") 
+                  : (isEditing ? "Update Source" : "Add Source")
+                }
               </Button>
               <Button
                 type="button"
