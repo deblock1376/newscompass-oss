@@ -10,7 +10,8 @@ import { type Article } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Filter, Settings, ExternalLink } from "lucide-react";
+import { Filter, Settings, ExternalLink, Users } from "lucide-react";
+import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
 
@@ -155,6 +156,19 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Collaborate Button */}
+        <div className="mb-6">
+          <Link href="/collaborate">
+            <Button
+              className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-6 py-3 shadow-md"
+              data-testid="button-collaborate"
+            >
+              <Users className="h-5 w-5 mr-2" />
+              Find Collaboration Opportunities
+            </Button>
+          </Link>
         </div>
 
         <ArticleGrid 

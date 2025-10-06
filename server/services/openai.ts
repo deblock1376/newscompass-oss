@@ -144,3 +144,132 @@ Respond in JSON format:
     };
   }
 }
+
+export interface CollaborationOpportunity {
+  topic: string;
+  feedsInvolved: string[];
+  opportunity: string;
+  impact: string;
+}
+
+export interface CollaborationResponse {
+  opportunities: CollaborationOpportunity[];
+  summary: string;
+}
+
+/**
+ * Analyzes articles across RSS feeds to identify collaboration opportunities for newsrooms
+ */
+export async function analyzeCollaboration(articles: Array<{
+  id: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  publishedAt: Date;
+  sourceName: string;
+  sourceUrl?: string;
+  categories: string[];
+}>): Promise<CollaborationResponse> {
+  if (articles.length === 0) {
+    return {
+      opportunities: [],
+      summary: "No articles available for collaboration analysis."
+    };
+  }
+
+  const articlesForAnalysis = articles.map(article => ({
+    title: article.title,
+    summary: article.summary ? article.summary.substring(0, 300) : '',
+    source: article.sourceName,
+    sourceUrl: article.sourceUrl || '',
+    publishedAt: article.publishedAt.toISOString(),
+    categories: article.categories
+  }));
+
+  const prompt = `You are analyzing a collection of RSS feeds from independent local newsrooms. Your task is to identify opportunities for collaboration that could strengthen reporting, extend reach, or deepen coverage.
+
+Instructions:
+
+Review all articles across the feeds.
+
+Detect shared themes, overlapping beats, or geographic intersections where two or more outlets are reporting on related issues.
+
+Highlight stories where combined resources or joint investigations would produce stronger journalism (e.g., multiple communities facing the same policy issue, regional environmental concerns, overlapping political coverage).
+
+Identify potential network-wide angles, where individual local stories could connect into a larger regional or national trend.
+
+Suggest collaboration formats, such as:
+
+Co-publishing investigations
+
+Data or document sharing
+
+Joint explanatory explainers
+
+Shared audience engagement campaigns
+
+ARTICLES TO ANALYZE:
+${JSON.stringify(articlesForAnalysis, null, 2)}
+
+Respond in JSON format:
+{
+  "opportunities": [
+    {
+      "topic": "The shared issue/theme",
+      "feedsInvolved": ["Newsroom 1", "Newsroom 2"],
+      "opportunity": "What they could do together",
+      "impact": "Why it matters if they collaborate"
+    }
+  ],
+  "summary": "A comprehensive markdown-formatted analysis (400-600 words) that introduces the collaboration opportunities, explains patterns found across feeds, highlights the most promising partnerships, and provides actionable next steps. Structure with headers (## and ###), bullet points, and clear sections for readability."
+}
+
+Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic collaboration opportunities. Always respond with valid JSON."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+      max_tokens: 3000
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || '{}');
+
+    const collaborationResponse: CollaborationResponse = {
+      opportunities: Array.isArray(result.opportunities) 
+        ? result.opportunities.map((opp: any) => ({
+            topic: String(opp.topic || 'Untitled Topic'),
+            feedsInvolved: Array.isArray(opp.feedsInvolved) 
+              ? opp.feedsInvolved.filter((f: any) => typeof f === 'string' && f.trim())
+              : [],
+            opportunity: String(opp.opportunity || 'No details provided'),
+            impact: String(opp.impact || 'Impact not specified')
+          }))
+        : [],
+      summary: typeof result.summary === 'string' && result.summary.trim()
+        ? result.summary
+        : 'Collaboration analysis completed.'
+    };
+
+    return collaborationResponse;
+
+  } catch (error) {
+    console.error('Error analyzing collaboration opportunities with OpenAI:', error);
+    
+    return {
+      opportunities: [],
+      summary: 'Collaboration analysis unavailable at this time. Please try again later.'
+    };
+  }
+}

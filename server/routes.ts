@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles } from "./services/openai";
+import { curateArticles, analyzeCollaboration } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema } from "@shared/schema";
 import { z } from "zod";
@@ -187,6 +187,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error curating articles:', error);
       res.status(500).json({ message: "Failed to curate articles" });
+    }
+  });
+
+  // Collaboration analysis route
+  app.get("/api/collaborate", async (req, res) => {
+    console.log('Collaboration endpoint hit:', req.url);
+    try {
+      const { limit = 100 } = req.query;
+      
+      const filters: any = {
+        limit: parseInt(limit as string)
+      };
+
+      console.log('Getting articles for collaboration analysis with filters:', filters);
+      const articles = await storage.getArticles(filters);
+      console.log('Found articles:', articles.length);
+      
+      if (articles.length === 0) {
+        return res.json({
+          opportunities: [],
+          summary: "No articles available for collaboration analysis."
+        });
+      }
+
+      console.log('Getting source names...');
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+      console.log('Articles with source names ready');
+
+      console.log('Calling OpenAI for collaboration analysis...');
+      let collaborationResult;
+      try {
+        collaborationResult = await analyzeCollaboration(
+          articlesWithSourceNames.map(article => ({
+            id: article.id,
+            title: article.title,
+            summary: article.summary,
+            content: article.content,
+            publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+            sourceName: article.sourceName,
+            sourceUrl: article.sourceUrl,
+            categories: article.categories || []
+          }))
+        );
+        console.log('Collaboration analysis completed successfully');
+      } catch (analysisError) {
+        console.error('Collaboration analysis failed:', analysisError);
+        collaborationResult = {
+          opportunities: [],
+          summary: 'Collaboration analysis unavailable at this time. Please try again later.'
+        };
+      }
+
+      console.log('Returning collaboration opportunities:', collaborationResult.opportunities.length);
+      res.json(collaborationResult);
+    } catch (error) {
+      console.error('Error analyzing collaboration:', error);
+      res.status(500).json({ message: "Failed to analyze collaboration opportunities" });
     }
   });
 
