@@ -221,10 +221,10 @@ Respond in JSON format:
       "impact": "Why it matters if they collaborate"
     }
   ],
-  "summary": "A comprehensive markdown-formatted analysis (400-600 words) that introduces the collaboration opportunities, explains patterns found across feeds, highlights the most promising partnerships, and provides actionable next steps. Structure with headers (## and ###), bullet points, and clear sections for readability."
+  "summary": "A comprehensive markdown-formatted analysis (400-600 words) that introduces the collaboration opportunities, explains patterns found across feeds, highlights the most promising partnerships, and provides actionable next steps. IMPORTANT: Throughout your summary, cite specific articles using markdown link format [Article Title](sourceUrl) when discussing stories or patterns. Reference actual articles from the data to make your analysis concrete and actionable. Structure with headers (## and ###), bullet points, and clear sections for readability."
 }
 
-Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds.`;
+Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds and cite specific articles with links.`;
 
   try {
     const response = await openai.chat.completions.create({
