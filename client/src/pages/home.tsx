@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Helmet } from "react-helmet-async";
 import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
@@ -90,6 +91,14 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background eco-bg" data-testid="home-page">
+      <Helmet>
+        <title>Environmental News & Newsroom Collaboration | Independent Journalism Hub</title>
+        <meta name="description" content="Curated environmental journalism from independent nonprofit newsrooms. Explore climate reporting, public lands coverage, and newsroom collaboration opportunities across local investigative journalism networks." />
+        <meta property="og:title" content="Environmental News & Newsroom Collaboration" />
+        <meta property="og:description" content="Curated environmental journalism from independent nonprofit newsrooms featuring climate reporting, public lands coverage, and collaboration opportunities." />
+        <meta name="twitter:title" content="Environmental News & Newsroom Collaboration" />
+        <meta name="twitter:description" content="Curated environmental journalism from independent nonprofit newsrooms featuring climate reporting and collaboration opportunities." />
+      </Helmet>
       <Header 
         onOpenSourceManager={handleOpenSourceManager}
         data-testid="header"

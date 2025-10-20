@@ -1,4 +1,5 @@
 import { useCuratedArticles } from "@/hooks/use-articles";
+import { Helmet } from "react-helmet-async";
 import Header from "@/components/header";
 import SourceManagerModal from "@/components/source-manager-modal";
 import ChatWidget from "@/components/chat-widget";
@@ -159,6 +160,14 @@ export default function Summary() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background eco-bg" data-testid="summary-page">
+        <Helmet>
+          <title>AI-Curated Editorial Analysis | Environmental Journalism & News Product</title>
+          <meta name="description" content="AI-powered editorial analysis of environmental journalism from nonprofit newsrooms. Discover trending climate stories, newsroom collaboration insights, and curated public lands reporting from independent local journalists." />
+          <meta property="og:title" content="AI Editorial Analysis | Environmental Journalism" />
+          <meta property="og:description" content="AI-powered editorial analysis featuring environmental journalism, newsroom collaboration insights, and curated climate reporting from independent nonprofit newsrooms." />
+          <meta name="twitter:title" content="AI Editorial Analysis | Environmental Journalism" />
+          <meta name="twitter:description" content="AI-powered editorial analysis featuring environmental journalism and newsroom collaboration insights from nonprofit newsrooms." />
+        </Helmet>
         <Header onOpenSourceManager={handleOpenSourceManager} />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse space-y-4">
@@ -177,6 +186,14 @@ export default function Summary() {
 
   return (
     <div className="min-h-screen bg-background eco-bg" data-testid="summary-page">
+      <Helmet>
+        <title>AI-Curated Editorial Analysis | Environmental Journalism & News Product</title>
+        <meta name="description" content="AI-powered editorial analysis of environmental journalism from nonprofit newsrooms. Discover trending climate stories, newsroom collaboration insights, and curated public lands reporting from independent local journalists." />
+        <meta property="og:title" content="AI Editorial Analysis | Environmental Journalism" />
+        <meta property="og:description" content="AI-powered editorial analysis featuring environmental journalism, newsroom collaboration insights, and curated climate reporting from independent nonprofit newsrooms." />
+        <meta name="twitter:title" content="AI Editorial Analysis | Environmental Journalism" />
+        <meta name="twitter:description" content="AI-powered editorial analysis featuring environmental journalism and newsroom collaboration insights from nonprofit newsrooms." />
+      </Helmet>
       <Header onOpenSourceManager={handleOpenSourceManager} />
       
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
