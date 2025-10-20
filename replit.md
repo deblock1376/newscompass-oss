@@ -45,6 +45,7 @@ Preferred communication style: Simple, everyday language.
 - **Modular Components**: Atomic design pattern with reusable UI components
 - **Custom Hooks**: Encapsulated data fetching and state management logic
 - **Form Handling**: React Hook Form with Zod validation integration
+- **SEO Strategy**: Base meta tags in index.html with page-specific overrides using react-helmet-async, targeting keywords including newsroom collaboration, nonprofit news, environment journalism, climate reporting, public lands, and investigative journalism
 
 ## Key Features
 - **Source Management**: CRUD operations for news sources with RSS feed support
@@ -52,6 +53,7 @@ Preferred communication style: Simple, everyday language.
 - **Search & Filtering**: Advanced filtering by categories, sources, and search terms
 - **Responsive Design**: Mobile-first responsive interface
 - **Real-time Updates**: Optimistic updates and real-time data synchronization
+- **SEO Optimization**: Dynamic meta tags for improved search engine discoverability with targeted keywords for environmental journalism, newsroom collaboration, and nonprofit news
 
 # External Dependencies
 
@@ -65,6 +67,7 @@ Preferred communication style: Simple, everyday language.
 - **Tailwind CSS**: Utility-first CSS framework for styling
 - **Lucide React**: Icon library for consistent iconography
 - **Date-fns**: Date manipulation and formatting utilities
+- **React Helmet Async**: Dynamic SEO meta tag management for page-specific optimization
 
 ## State Management
 - **TanStack React Query**: Server state management, caching, and synchronization
