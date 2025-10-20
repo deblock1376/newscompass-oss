@@ -194,10 +194,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/collaborate", async (req, res) => {
     console.log('Collaboration endpoint hit:', req.url);
     try {
-      const { limit = 100 } = req.query;
+      const { limit = 200 } = req.query;
       
       const filters: any = {
-        limit: parseInt(limit as string)
+        limit: parseInt(limit as string),
+        daysBack: 30
       };
 
       console.log('Getting articles for collaboration analysis with filters:', filters);

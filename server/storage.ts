@@ -18,6 +18,7 @@ export interface IStorage {
     sourceIds?: string[];
     limit?: number;
     offset?: number;
+    daysBack?: number;
   }): Promise<Article[]>;
   getArticle(id: string): Promise<Article | undefined>;
   createArticle(article: InsertArticle): Promise<Article>;
@@ -71,15 +72,17 @@ export class DatabaseStorage implements IStorage {
     sourceIds?: string[];
     limit?: number;
     offset?: number;
+    daysBack?: number;
   }): Promise<Article[]> {
     let query = db.select().from(articles);
     
     const conditions = [];
 
-    // Filter articles to only show those from the past 7 days
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const cutoff = sevenDaysAgo.toISOString();
+    // Filter articles based on daysBack parameter (default 7 days)
+    const daysBack = filters?.daysBack || 7;
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - daysBack);
+    const cutoff = cutoffDate.toISOString();
     conditions.push(
       sql`(${articles.publishedAt} >= ${cutoff} OR ${articles.scrapedAt} >= ${cutoff})`
     );
