@@ -1,6 +1,12 @@
-import { Bell, Leaf, Clock } from "lucide-react";
+import { Bell, Leaf, Clock, ChevronDown } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -52,6 +58,59 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
 
           {/* Action Buttons */}
           <div className="flex items-center space-x-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                  data-testid="button-categories"
+                >
+                  <span className="hidden sm:inline">Categories</span>
+                  <span className="sm:hidden">Topics</span>
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem asChild>
+                  <Link href="/category/data-centers" className="w-full cursor-pointer" data-testid="link-category-data-centers">
+                    <span className="mr-2">🖥️</span>
+                    Data Centers
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/climate" className="w-full cursor-pointer" data-testid="link-category-climate">
+                    <span className="mr-2">🌡️</span>
+                    Climate
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/energy" className="w-full cursor-pointer" data-testid="link-category-energy">
+                    <span className="mr-2">⚡</span>
+                    Energy
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/water" className="w-full cursor-pointer" data-testid="link-category-water">
+                    <span className="mr-2">💧</span>
+                    Water
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/public-lands" className="w-full cursor-pointer" data-testid="link-category-public-lands">
+                    <span className="mr-2">🏞️</span>
+                    Public Lands
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/environment" className="w-full cursor-pointer" data-testid="link-category-environment">
+                    <span className="mr-2">🌍</span>
+                    Environment
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Link href="/summary">
               <Button
                 variant="outline"
