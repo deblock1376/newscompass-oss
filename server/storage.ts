@@ -75,6 +75,7 @@ export class DatabaseStorage implements IStorage {
     offset?: number;
     daysBack?: number;
   }): Promise<Article[]> {
+    console.log('[DEBUG] getArticles called with filters:', JSON.stringify(filters, null, 2));
     let query = db.select().from(articles);
     
     const conditions = [];
@@ -104,6 +105,15 @@ export class DatabaseStorage implements IStorage {
       if (validSourceIds.length > 0) {
         conditions.push(inArray(articles.sourceId, validSourceIds));
       }
+    }
+
+    if (filters?.categories?.length) {
+      // Filter articles by categories - check if article's categories array overlaps with requested categories
+      // Use PostgreSQL's && operator to check array overlap
+      // Cast the JavaScript array to a PostgreSQL array using ARRAY constructor
+      conditions.push(
+        sql`${articles.categories} && ARRAY[${sql.join(filters.categories.map(cat => sql`${cat}`), sql`, `)}]`
+      );
     }
 
     if (conditions.length > 0) {

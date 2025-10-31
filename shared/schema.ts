@@ -8,7 +8,7 @@ export const sources = pgTable("sources", {
   name: text("name").notNull(),
   url: text("url").notNull(),
   rssUrl: text("rss_url"),
-  categories: json("categories").$type<string[]>().default([]),
+  categories: text("categories").array().default([]),
   isActive: varchar("is_active").default("true"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -21,7 +21,7 @@ export const articles = pgTable("articles", {
   sourceId: varchar("source_id").references(() => sources.id, { onDelete: "cascade" }),
   sourceUrl: text("source_url").notNull(),
   publishedAt: timestamp("published_at"),
-  categories: json("categories").$type<string[]>().default([]),
+  categories: text("categories").array().default([]),
   imageUrl: text("image_url"),
   showImage: boolean("show_image").default(false),
   scrapedAt: timestamp("scraped_at").defaultNow(),
