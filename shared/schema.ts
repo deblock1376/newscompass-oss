@@ -34,6 +34,21 @@ export const deletedArticles = pgTable("deleted_articles", {
   deletedAt: timestamp("deleted_at").defaultNow(),
 });
 
+export const sections = pgTable("sections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const sourceSections = pgTable("source_sections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sourceId: varchar("source_id").references(() => sources.id, { onDelete: "cascade" }).notNull(),
+  sectionId: varchar("section_id").references(() => sections.id, { onDelete: "cascade" }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertSourceSchema = createInsertSchema(sources).omit({
   id: true,
   createdAt: true,
@@ -49,12 +64,26 @@ export const insertDeletedArticleSchema = createInsertSchema(deletedArticles).om
   deletedAt: true,
 });
 
+export const insertSectionSchema = createInsertSchema(sections).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSourceSectionSchema = createInsertSchema(sourceSections).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertSource = z.infer<typeof insertSourceSchema>;
 export type Source = typeof sources.$inferSelect;
 export type InsertArticle = z.infer<typeof insertArticleSchema>;
 export type Article = typeof articles.$inferSelect;
 export type InsertDeletedArticle = z.infer<typeof insertDeletedArticleSchema>;
 export type DeletedArticle = typeof deletedArticles.$inferSelect;
+export type InsertSection = z.infer<typeof insertSectionSchema>;
+export type Section = typeof sections.$inferSelect;
+export type InsertSourceSection = z.infer<typeof insertSourceSectionSchema>;
+export type SourceSection = typeof sourceSections.$inferSelect;
 
 // Chat interface schemas
 export const chatQuerySchema = z.object({
