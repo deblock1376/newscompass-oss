@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, sources, articles, deletedArticles } from "@shared/schema";
+import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, sources, articles, deletedArticles, sections, sourceSections } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -34,6 +34,20 @@ export interface IStorage {
   
   // Deleted articles tracking
   isArticleDeleted(sourceUrl: string): Promise<boolean>;
+
+  // Sections
+  getSections(): Promise<Section[]>;
+  getSection(id: string): Promise<Section | undefined>;
+  getSectionBySlug(slug: string): Promise<Section | undefined>;
+  createSection(section: InsertSection): Promise<Section>;
+  updateSection(id: string, updates: Partial<InsertSection>): Promise<Section | undefined>;
+  deleteSection(id: string): Promise<boolean>;
+
+  // Source-Section associations
+  assignSourceToSection(sourceId: string, sectionId: string): Promise<SourceSection>;
+  removeSourceFromSection(sourceId: string, sectionId: string): Promise<boolean>;
+  getSourcesBySection(sectionId: string): Promise<Source[]>;
+  getSectionsBySource(sourceId: string): Promise<Section[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -238,6 +252,88 @@ export class DatabaseStorage implements IStorage {
       console.error('Error checking if article is deleted:', error);
       return false;
     }
+  }
+
+  // Sections
+  async getSections(): Promise<Section[]> {
+    return await db.select().from(sections);
+  }
+
+  async getSection(id: string): Promise<Section | undefined> {
+    const result = await db.select().from(sections).where(eq(sections.id, id));
+    return result[0] || undefined;
+  }
+
+  async getSectionBySlug(slug: string): Promise<Section | undefined> {
+    const result = await db.select().from(sections).where(eq(sections.slug, slug));
+    return result[0] || undefined;
+  }
+
+  async createSection(insertSection: InsertSection): Promise<Section> {
+    const result = await db.insert(sections).values(insertSection).returning();
+    return result[0];
+  }
+
+  async updateSection(id: string, updates: Partial<InsertSection>): Promise<Section | undefined> {
+    const result = await db
+      .update(sections)
+      .set(updates)
+      .where(eq(sections.id, id))
+      .returning();
+    return result[0] || undefined;
+  }
+
+  async deleteSection(id: string): Promise<boolean> {
+    const result = await db.delete(sections).where(eq(sections.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Source-Section associations
+  async assignSourceToSection(sourceId: string, sectionId: string): Promise<SourceSection> {
+    const result = await db
+      .insert(sourceSections)
+      .values({ sourceId, sectionId })
+      .returning();
+    return result[0];
+  }
+
+  async removeSourceFromSection(sourceId: string, sectionId: string): Promise<boolean> {
+    const result = await db
+      .delete(sourceSections)
+      .where(and(eq(sourceSections.sourceId, sourceId), eq(sourceSections.sectionId, sectionId)));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getSourcesBySection(sectionId: string): Promise<Source[]> {
+    const result = await db
+      .select({ 
+        id: sources.id,
+        name: sources.name,
+        url: sources.url,
+        rssUrl: sources.rssUrl,
+        categories: sources.categories,
+        isActive: sources.isActive,
+        createdAt: sources.createdAt,
+      })
+      .from(sourceSections)
+      .innerJoin(sources, eq(sourceSections.sourceId, sources.id))
+      .where(eq(sourceSections.sectionId, sectionId));
+    return result;
+  }
+
+  async getSectionsBySource(sourceId: string): Promise<Section[]> {
+    const result = await db
+      .select({
+        id: sections.id,
+        name: sections.name,
+        slug: sections.slug,
+        description: sections.description,
+        createdAt: sections.createdAt,
+      })
+      .from(sourceSections)
+      .innerJoin(sections, eq(sourceSections.sectionId, sections.id))
+      .where(eq(sourceSections.sourceId, sourceId));
+    return result;
   }
 }
 
