@@ -1,6 +1,7 @@
 import { storage } from "../storage";
 import { type InsertArticle } from "@shared/schema";
 import RSSParser from "rss-parser";
+import { categorizeArticle } from "./openai";
 
 export class ArticleScraper {
   private rssParser: RSSParser;
@@ -123,8 +124,20 @@ export class ArticleScraper {
     // Extract image URL using multiple methods
     const imageUrl = this.extractImageUrl(item);
 
-    // Use source categories as article categories
-    const categories = source.categories || [];
+    // Use AI to categorize the article
+    let categories: string[] = [];
+    try {
+      categories = await categorizeArticle(
+        item.title.trim(),
+        content.trim() || null,
+        summary.trim() || null
+      );
+      console.log(`AI categorized "${item.title.trim()}" as: ${categories.join(', ')}`);
+    } catch (error) {
+      console.error(`Failed to AI categorize article, falling back to source categories:`, error);
+      // Fallback to source categories if AI fails
+      categories = source.categories || ["Environment"];
+    }
 
     return {
       title: item.title.trim(),

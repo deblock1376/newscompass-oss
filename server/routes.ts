@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles, analyzeCollaboration } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
-import { insertSourceSchema, insertArticleSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema } from "@shared/schema";
+import { insertSourceSchema, insertArticleSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -450,6 +450,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid image toggle data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to toggle article image" });
+    }
+  });
+
+  app.post("/api/admin/article/update-categories", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    try {
+      const { articleId, categories } = updateArticleCategoriesSchema.parse(req.body);
+      const success = await storage.updateArticleCategories(articleId, categories);
+      
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ success: false, message: "Article not found" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid categories data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update article categories" });
     }
   });
 

@@ -279,3 +279,88 @@ Tone & Style: Be concise but insightful. Focus on actionable opportunities that 
     };
   }
 }
+
+/**
+ * Automatically categorizes an article based on its title and content
+ * Returns an array of relevant category tags
+ */
+export async function categorizeArticle(
+  title: string,
+  content: string | null,
+  summary: string | null
+): Promise<string[]> {
+  // Available categories in our system
+  const availableCategories = [
+    "Data Centers",
+    "Climate",
+    "Energy",
+    "Water",
+    "Public Lands",
+    "Environment"
+  ];
+
+  // Prepare the text for analysis - prioritize summary, then content
+  const textToAnalyze = summary || content || title;
+  const truncatedText = textToAnalyze.substring(0, 1000); // Limit to reduce token usage
+
+  const prompt = `You are categorizing environmental journalism articles. Based on the title and content below, select all relevant categories that apply.
+
+TITLE: ${title}
+
+CONTENT: ${truncatedText}
+
+AVAILABLE CATEGORIES:
+- Data Centers: Articles about server farms, tech infrastructure, digital infrastructure environmental impact
+- Climate: Articles about climate change, global warming, carbon emissions, climate policy
+- Energy: Articles about renewable energy, fossil fuels, utilities, power generation, energy policy
+- Water: Articles about water rights, drought, water pollution, water infrastructure, water policy
+- Public Lands: Articles about national parks, conservation, federal lands, wilderness protection
+- Environment: General environmental topics that don't fit other categories (use as catch-all)
+
+INSTRUCTIONS:
+1. Select ALL categories that are relevant (an article can have multiple categories)
+2. Be generous but accurate - if it's clearly related, include it
+3. Always include at least "Environment" if no other category fits
+4. Return as a JSON array of category names
+
+Respond in JSON format:
+{
+  "categories": ["Category 1", "Category 2"]
+}`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini", // Using mini for cost-effectiveness on categorization
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert at categorizing environmental journalism articles. Always respond with valid JSON containing a categories array."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3, // Lower temperature for more consistent categorization
+      max_tokens: 100
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || '{}');
+    const categories = Array.isArray(result.categories) 
+      ? result.categories.filter((cat: any) => availableCategories.includes(cat))
+      : [];
+
+    // Ensure at least "Environment" is included if no categories matched
+    if (categories.length === 0) {
+      return ["Environment"];
+    }
+
+    return categories;
+
+  } catch (error) {
+    console.error('Error categorizing article with OpenAI:', error);
+    // Fallback to "Environment" category on error
+    return ["Environment"];
+  }
+}

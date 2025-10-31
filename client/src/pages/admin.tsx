@@ -8,8 +8,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
@@ -24,7 +26,19 @@ export default function AdminPage() {
   const [isSourceManagerOpen, setIsSourceManagerOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<Source | null>(null);
   const [activeTab, setActiveTab] = useState("articles");
+  const [editingCategoriesArticle, setEditingCategoriesArticle] = useState<Article | null>(null);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const { toast } = useToast();
+
+  // Available categories
+  const AVAILABLE_CATEGORIES = [
+    "Data Centers",
+    "Climate",
+    "Energy",
+    "Water",
+    "Public Lands",
+    "Environment"
+  ];
 
   // Check if already authenticated on page load
   useEffect(() => {
@@ -151,9 +165,57 @@ export default function AdminPage() {
     },
   });
 
+  const updateCategoriesMutation = useMutation({
+    mutationFn: async ({ articleId, categories }: { articleId: string; categories: string[] }) => {
+      const response = await apiRequest("POST", "/api/admin/article/update-categories", { 
+        articleId, 
+        categories 
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+      toast({
+        title: "Success",
+        description: "Categories updated successfully",
+      });
+      setEditingCategoriesArticle(null);
+      setSelectedCategories([]);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update categories",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     authMutation.mutate(password);
+  };
+
+  const handleEditCategories = (article: Article) => {
+    setEditingCategoriesArticle(article);
+    setSelectedCategories(article.categories || []);
+  };
+
+  const handleSaveCategories = () => {
+    if (!editingCategoriesArticle) return;
+    updateCategoriesMutation.mutate({
+      articleId: editingCategoriesArticle.id,
+      categories: selectedCategories
+    });
+  };
+
+  const handleToggleCategory = (category: string) => {
+    setSelectedCategories(prev => 
+      prev.includes(category)
+        ? prev.filter(c => c !== category)
+        : [...prev, category]
+    );
   };
 
   const handleDragEnd = (result: any) => {
@@ -421,6 +483,15 @@ export default function AdminPage() {
                                   </div>
                                   
                                   <div className="flex gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleEditCategories(article)}
+                                      data-testid={`button-edit-categories-${article.id}`}
+                                      title="Edit categories"
+                                    >
+                                      <Tags className="h-4 w-4" />
+                                    </Button>
                                     {article.sourceUrl && (
                                       <Button
                                         variant="ghost"
@@ -578,6 +649,68 @@ export default function AdminPage() {
         }}
         editingSource={editingSource}
       />
+
+      {/* Category Edit Dialog */}
+      <Dialog open={!!editingCategoriesArticle} onOpenChange={(open) => !open && setEditingCategoriesArticle(null)}>
+        <DialogContent data-testid="dialog-edit-categories">
+          <DialogHeader>
+            <DialogTitle>Edit Article Categories</DialogTitle>
+            <DialogDescription>
+              Select all categories that apply to this article. Categories help readers find related content.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {editingCategoriesArticle && (
+            <div className="space-y-4">
+              <div className="text-sm font-medium text-foreground line-clamp-2">
+                {editingCategoriesArticle.title}
+              </div>
+              
+              <div className="space-y-3">
+                {AVAILABLE_CATEGORIES.map((category) => (
+                  <div key={category} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`category-${category}`}
+                      checked={selectedCategories.includes(category)}
+                      onCheckedChange={() => handleToggleCategory(category)}
+                      data-testid={`checkbox-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                    />
+                    <Label
+                      htmlFor={`category-${category}`}
+                      className="text-sm font-normal cursor-pointer"
+                    >
+                      {category}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+              
+              {selectedCategories.length === 0 && (
+                <p className="text-sm text-muted-foreground italic">
+                  Select at least one category for this article
+                </p>
+              )}
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditingCategoriesArticle(null)}
+              data-testid="button-cancel-categories"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveCategories}
+              disabled={selectedCategories.length === 0 || updateCategoriesMutation.isPending}
+              data-testid="button-save-categories"
+            >
+              {updateCategoriesMutation.isPending ? "Saving..." : "Save Categories"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -29,6 +29,7 @@ export interface IStorage {
   reorderArticles(reorderData: ReorderArticles): Promise<boolean>;
   getArticlesOrderedByDisplay(): Promise<Article[]>;
   updateArticleImageVisibility(articleId: string, showImage: boolean): Promise<boolean>;
+  updateArticleCategories(articleId: string, categories: string[]): Promise<boolean>;
   deleteArticle(id: string): Promise<boolean>;
   
   // Deleted articles tracking
@@ -181,6 +182,20 @@ export class DatabaseStorage implements IStorage {
       return result.length > 0;
     } catch (error) {
       console.error('Error updating article image visibility:', error);
+      return false;
+    }
+  }
+
+  async updateArticleCategories(articleId: string, categories: string[]): Promise<boolean> {
+    try {
+      const result = await db
+        .update(articles)
+        .set({ categories })
+        .where(eq(articles.id, articleId))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error('Error updating article categories:', error);
       return false;
     }
   }

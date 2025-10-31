@@ -113,7 +113,13 @@ export const updateArticleImageSchema = z.object({
   showImage: z.boolean(),
 });
 
+export const updateArticleCategoriesSchema = z.object({
+  articleId: z.string(),
+  categories: z.array(z.string()),
+});
+
 export type AdminAuth = z.infer<typeof adminAuthSchema>;
 export type UpdateArticleOrder = z.infer<typeof updateArticleOrderSchema>;
 export type ReorderArticles = z.infer<typeof reorderArticlesSchema>;
 export type UpdateArticleImage = z.infer<typeof updateArticleImageSchema>;
+export type UpdateArticleCategories = z.infer<typeof updateArticleCategoriesSchema>;
