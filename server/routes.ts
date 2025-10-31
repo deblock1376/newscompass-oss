@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles, analyzeCollaboration } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
-import { insertSourceSchema, insertArticleSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema } from "@shared/schema";
+import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -494,6 +494,172 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/admin/logout", async (req, res) => {
     req.session.isAdmin = false;
     res.json({ success: true });
+  });
+
+  // Sections routes
+  app.get("/api/sections", async (req, res) => {
+    try {
+      const sections = await storage.getSections();
+      res.json(sections);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch sections" });
+    }
+  });
+
+  app.get("/api/sections/:id", async (req, res) => {
+    try {
+      const section = await storage.getSection(req.params.id);
+      if (!section) {
+        return res.status(404).json({ message: "Section not found" });
+      }
+      res.json(section);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch section" });
+    }
+  });
+
+  app.get("/api/sections/slug/:slug", async (req, res) => {
+    try {
+      const section = await storage.getSectionBySlug(req.params.slug);
+      if (!section) {
+        return res.status(404).json({ message: "Section not found" });
+      }
+      res.json(section);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch section" });
+    }
+  });
+
+  app.post("/api/sections", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const validatedData = insertSectionSchema.parse(req.body);
+      const section = await storage.createSection(validatedData);
+      res.status(201).json(section);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid section data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create section" });
+    }
+  });
+
+  app.put("/api/sections/:id", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const validatedData = insertSectionSchema.partial().parse(req.body);
+      const updated = await storage.updateSection(req.params.id, validatedData);
+      if (!updated) {
+        return res.status(404).json({ message: "Section not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid section data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update section" });
+    }
+  });
+
+  app.delete("/api/sections/:id", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const deleted = await storage.deleteSection(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Section not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete section" });
+    }
+  });
+
+  // Source-Section assignment routes
+  app.post("/api/sections/:sectionId/sources/:sourceId", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const assignment = await storage.assignSourceToSection(req.params.sourceId, req.params.sectionId);
+      res.status(201).json(assignment);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to assign source to section" });
+    }
+  });
+
+  app.delete("/api/sections/:sectionId/sources/:sourceId", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const removed = await storage.removeSourceFromSection(req.params.sourceId, req.params.sectionId);
+      if (!removed) {
+        return res.status(404).json({ message: "Assignment not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove source from section" });
+    }
+  });
+
+  app.get("/api/sections/:sectionId/sources", async (req, res) => {
+    try {
+      const sources = await storage.getSourcesBySection(req.params.sectionId);
+      res.json(sources);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch sources for section" });
+    }
+  });
+
+  app.get("/api/sources/:sourceId/sections", async (req, res) => {
+    try {
+      const sections = await storage.getSectionsBySource(req.params.sourceId);
+      res.json(sections);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch sections for source" });
+    }
+  });
+
+  // Get articles for a specific section (based on section's sources)
+  app.get("/api/sections/:sectionId/articles", async (req, res) => {
+    try {
+      const sources = await storage.getSourcesBySection(req.params.sectionId);
+      const sourceIds = sources.map(s => s.id);
+      
+      const filters: any = { sourceIds };
+      
+      if (req.query.search) {
+        filters.search = String(req.query.search);
+      }
+      if (req.query.categories) {
+        filters.categories = String(req.query.categories).split(",");
+      }
+      if (req.query.limit) {
+        filters.limit = parseInt(String(req.query.limit), 10);
+      }
+      if (req.query.offset) {
+        filters.offset = parseInt(String(req.query.offset), 10);
+      }
+      if (req.query.daysBack) {
+        filters.daysBack = parseInt(String(req.query.daysBack), 10);
+      }
+      
+      const articles = await storage.getArticles(filters);
+      res.json(articles);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch articles for section" });
+    }
   });
 
   const httpServer = createServer(app);
