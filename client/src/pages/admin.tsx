@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { type Article, type Source } from "@shared/schema";
+import { type Article, type Source, type Section } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,11 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState("articles");
   const [editingCategoriesArticle, setEditingCategoriesArticle] = useState<Article | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [isSectionFormOpen, setIsSectionFormOpen] = useState(false);
+  const [editingSection, setEditingSection] = useState<Section | null>(null);
+  const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "" });
+  const [managingSourcesForSection, setManagingSourcesForSection] = useState<Section | null>(null);
+  const [selectedSourcesForSection, setSelectedSourcesForSection] = useState<string[]>([]);
   const { toast } = useToast();
 
   // Available categories
@@ -62,6 +67,11 @@ export default function AdminPage() {
   });
 
   const { data: sources, isLoading: sourcesLoading } = useSources();
+
+  const { data: sections, isLoading: sectionsLoading } = useQuery<Section[]>({
+    queryKey: ["/api/sections"],
+    enabled: isAuthenticated,
+  });
 
   const authMutation = useMutation({
     mutationFn: async (password: string) => {
@@ -187,6 +197,117 @@ export default function AdminPage() {
       toast({
         title: "Error",
         description: "Failed to update categories",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Section mutations
+  const createSectionMutation = useMutation({
+    mutationFn: async (data: { name: string; slug: string; description?: string }) => {
+      const response = await apiRequest("POST", "/api/sections", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({
+        title: "Success",
+        description: "Section created successfully",
+      });
+      setIsSectionFormOpen(false);
+      setSectionFormData({ name: "", slug: "", description: "" });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create section",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateSectionMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; description?: string } }) => {
+      const response = await apiRequest("PUT", `/api/sections/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({
+        title: "Success",
+        description: "Section updated successfully",
+      });
+      setEditingSection(null);
+      setIsSectionFormOpen(false);
+      setSectionFormData({ name: "", slug: "", description: "" });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update section",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteSectionMutation = useMutation({
+    mutationFn: async (sectionId: string) => {
+      const response = await apiRequest("DELETE", `/api/sections/${sectionId}`);
+      return response.ok;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({
+        title: "Success",
+        description: "Section deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete section",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const assignSourceMutation = useMutation({
+    mutationFn: async ({ sectionId, sourceId }: { sectionId: string; sourceId: string }) => {
+      const response = await apiRequest("POST", `/api/sections/${sectionId}/sources/${sourceId}`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({
+        title: "Success",
+        description: "Source assigned to section",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to assign source",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const removeSourceMutation = useMutation({
+    mutationFn: async ({ sectionId, sourceId }: { sectionId: string; sourceId: string }) => {
+      const response = await apiRequest("DELETE", `/api/sections/${sectionId}/sources/${sourceId}`);
+      return response.ok;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({
+        title: "Success",
+        description: "Source removed from section",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove source",
         variant: "destructive",
       });
     },
@@ -321,9 +442,10 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 max-w-md">
+            <TabsList className="grid w-full grid-cols-3 max-w-2xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
+              <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -630,6 +752,109 @@ export default function AdminPage() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="sections" className="mt-0">
+            <div className="mb-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold mb-2">Manage Sections</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Create sections to organize your sources (e.g., "American Journalism Project", "State Legislature News").
+                  </p>
+                </div>
+                <Button
+                  onClick={() => {
+                    setIsSectionFormOpen(true);
+                    setEditingSection(null);
+                    setSectionFormData({ name: "", slug: "", description: "" });
+                  }}
+                  data-testid="button-add-section"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Section
+                </Button>
+              </div>
+            </div>
+
+            {sectionsLoading ? (
+              <div className="text-center py-8">Loading sections...</div>
+            ) : !sections?.length ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No sections found. Add a section to get started.
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {sections.map((section) => (
+                  <Card key={section.id} data-testid={`section-card-${section.id}`}>
+                    <CardContent className="p-4">
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <h3 className="font-medium text-foreground">{section.name}</h3>
+                            <p className="text-sm text-muted-foreground">/{section.slug}</p>
+                            {section.description && (
+                              <p className="text-sm text-muted-foreground mt-1">{section.description}</p>
+                            )}
+                          </div>
+                          
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setEditingSection(section);
+                                setSectionFormData({
+                                  name: section.name,
+                                  slug: section.slug,
+                                  description: section.description || "",
+                                });
+                                setIsSectionFormOpen(true);
+                              }}
+                              data-testid={`button-edit-section-${section.id}`}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                if (confirm(`Are you sure you want to delete "${section.name}"? This cannot be undone.`)) {
+                                  deleteSectionMutation.mutate(section.id);
+                                }
+                              }}
+                              data-testid={`button-delete-section-${section.id}`}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="border-t pt-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium">Assigned Sources</span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                const response = await fetch(`/api/sections/${section.id}/sources`);
+                                const sectionSources = await response.json();
+                                setSelectedSourcesForSection(sectionSources.map((s: Source) => s.id));
+                                setManagingSourcesForSection(section);
+                              }}
+                              data-testid={`button-manage-sources-${section.id}`}
+                            >
+                              Manage Sources
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
