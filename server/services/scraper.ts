@@ -197,6 +197,141 @@ export class ArticleScraper {
     return null;
   }
 
+  async scrapeUrl(url: string, sourceId?: string): Promise<InsertArticle> {
+    // Check if article was previously deleted
+    const isDeleted = await storage.isArticleDeleted(url);
+    if (isDeleted) {
+      throw new Error("This article was previously deleted and cannot be re-imported");
+    }
+
+    // Check if article already exists
+    const existingArticles = sourceId 
+      ? await storage.getArticlesBySourceId(sourceId)
+      : await storage.getArticles({});
+    
+    const exists = existingArticles.some(a => a.sourceUrl === url);
+    if (exists) {
+      throw new Error("This article has already been imported");
+    }
+
+    try {
+      // Fetch the page content
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; NewsBot/1.0)',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch URL: ${response.statusText}`);
+      }
+
+      const html = await response.text();
+
+      // Basic extraction from HTML (this is a simplified version - could be enhanced)
+      const title = this.extractTitle(html) || 'Untitled Article';
+      const content = this.extractContent(html);
+      const summary = content.length > 200 ? content.substring(0, 200) + '...' : content;
+      const imageUrl = this.extractImageFromHtml(html);
+      
+      // Try to extract publish date from meta tags
+      let publishedAt: Date | null = this.extractPublishDate(html);
+
+      // Use AI to categorize the article
+      let categories: string[] = [];
+      try {
+        categories = await categorizeArticle(title, content || null, summary || null);
+        console.log(`AI categorized "${title}" as: ${categories.join(', ')}`);
+      } catch (error) {
+        console.error(`Failed to AI categorize article:`, error);
+        categories = ["Environment"];
+      }
+
+      return {
+        title: title.trim(),
+        summary: summary?.trim() || null,
+        content: content?.trim() || null,
+        sourceId: sourceId || null,
+        sourceUrl: url,
+        publishedAt,
+        categories: Array.isArray(categories) ? categories : [],
+        imageUrl,
+        showImage: false,
+      };
+    } catch (error) {
+      console.error(`Error scraping URL ${url}:`, error);
+      throw error;
+    }
+  }
+
+  private extractTitle(html: string): string | null {
+    // Try meta og:title first
+    let match = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i);
+    if (match) return this.stripHtml(match[1]);
+
+    // Try regular title tag
+    match = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    if (match) return this.stripHtml(match[1]);
+
+    // Try h1 tag
+    match = html.match(/<h1[^>]*>([^<]+)<\/h1>/i);
+    if (match) return this.stripHtml(match[1]);
+
+    return null;
+  }
+
+  private extractContent(html: string): string {
+    // Try meta description first
+    const metaMatch = html.match(/<meta\s+(?:name|property)=["'](?:description|og:description)["']\s+content=["']([^"']+)["']/i);
+    if (metaMatch) return this.stripHtml(metaMatch[1]);
+
+    // Try to extract from article or main content
+    const articleMatch = html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+    if (articleMatch) return this.stripHtml(articleMatch[1]);
+
+    const mainMatch = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+    if (mainMatch) return this.stripHtml(mainMatch[1]);
+
+    // Fallback to body content (limited)
+    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    if (bodyMatch) {
+      const content = this.stripHtml(bodyMatch[1]);
+      return content.substring(0, 1000); // Limit to first 1000 chars
+    }
+
+    return '';
+  }
+
+  private extractImageFromHtml(html: string): string | null {
+    // Try og:image first
+    let match = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i);
+    if (match) return match[1];
+
+    // Try twitter:image
+    match = html.match(/<meta\s+name=["']twitter:image["']\s+content=["']([^"']+)["']/i);
+    if (match) return match[1];
+
+    return null;
+  }
+
+  private extractPublishDate(html: string): Date | null {
+    // Try article:published_time
+    let match = html.match(/<meta\s+property=["']article:published_time["']\s+content=["']([^"']+)["']/i);
+    if (match) {
+      const date = new Date(match[1]);
+      if (!isNaN(date.getTime())) return date;
+    }
+
+    // Try datePublished schema.org
+    match = html.match(/"datePublished"\s*:\s*"([^"]+)"/i);
+    if (match) {
+      const date = new Date(match[1]);
+      if (!isNaN(date.getTime())) return date;
+    }
+
+    return null;
+  }
+
   private stripHtml(html: string): string {
     if (!html) return '';
     // Basic HTML tag removal - could be enhanced with a proper HTML parser

@@ -33,6 +33,8 @@ export default function AdminPage() {
   const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "" });
   const [managingSourcesForSection, setManagingSourcesForSection] = useState<Section | null>(null);
   const [selectedSourcesForSection, setSelectedSourcesForSection] = useState<string[]>([]);
+  const [articleUrl, setArticleUrl] = useState("");
+  const [selectedSourceForUrl, setSelectedSourceForUrl] = useState<string>("");
   const { toast } = useToast();
 
   // Available categories
@@ -313,6 +315,30 @@ export default function AdminPage() {
     },
   });
 
+  const importUrlMutation = useMutation({
+    mutationFn: async ({ url, sourceId }: { url: string; sourceId?: string }) => {
+      const response = await apiRequest("POST", "/api/scrape/url", { url, sourceId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+      toast({
+        title: "Success",
+        description: "Article imported successfully and auto-categorized with AI",
+      });
+      setArticleUrl("");
+      setSelectedSourceForUrl("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to import article",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     authMutation.mutate(password);
@@ -454,6 +480,57 @@ export default function AdminPage() {
       <div className="max-w-6xl mx-auto p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="articles" className="mt-0">
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg">Import Article from URL</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Input
+                  placeholder="Paste article URL here..."
+                  value={articleUrl}
+                  onChange={(e) => setArticleUrl(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-article-url"
+                />
+                <div className="flex gap-2">
+                  <select
+                    value={selectedSourceForUrl}
+                    onChange={(e) => setSelectedSourceForUrl(e.target.value)}
+                    className="px-3 py-2 border border-border rounded-md bg-background text-foreground text-sm"
+                    data-testid="select-source-for-url"
+                  >
+                    <option value="">No source (optional)</option>
+                    {sources?.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    onClick={() => {
+                      if (articleUrl.trim()) {
+                        importUrlMutation.mutate({
+                          url: articleUrl.trim(),
+                          sourceId: selectedSourceForUrl || undefined,
+                        });
+                      }
+                    }}
+                    disabled={!articleUrl.trim() || importUrlMutation.isPending}
+                    data-testid="button-import-url"
+                  >
+                    {importUrlMutation.isPending ? "Importing..." : "Import"}
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Import a single article by pasting its URL. AI will automatically extract content, categorize it, and add it to your newsroom.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="mb-6">
           <h2 className="text-lg font-semibold mb-2">Reorder Articles</h2>
           <p className="text-sm text-muted-foreground">

@@ -297,6 +297,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/scrape/url", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const { url, sourceId } = req.body;
+      
+      if (!url) {
+        return res.status(400).json({ message: "URL is required" });
+      }
+
+      // Validate URL format
+      try {
+        new URL(url);
+      } catch {
+        return res.status(400).json({ message: "Invalid URL format" });
+      }
+
+      const articleData = await scraper.scrapeUrl(url, sourceId || undefined);
+      const article = await storage.createArticle(articleData);
+      
+      res.status(201).json(article);
+    } catch (error) {
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(500).json({ message: "Failed to import article" });
+      }
+    }
+  });
+
   // Chat routes
   app.post("/api/chat/ask", async (req, res) => {
     try {
