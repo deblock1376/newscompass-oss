@@ -2,6 +2,24 @@
 
 This is a full-stack article aggregation and news management application built with React frontend and Express.js backend. The application allows users to manage news sources, scrape articles from various sources, and browse articles with filtering and search capabilities. It's designed to aggregate content from nonprofit and investigative journalism sources like ProPublica and The Marshall Project.
 
+## Recent Features Added (November 2025)
+
+- **Sections Feature** (COMPLETED): Full implementation of sections to organize sources into groups
+  - Many-to-many relationship between sources and sections
+  - Admin UI for creating/editing sections and assigning sources
+  - Public section pages at `/section/:slug` displaying articles from all assigned sources
+  - Section navigation dropdown on homepage
+  - Database tables: `sections` and `source_sections` junction table
+
+- **Individual Article URL Import** (COMPLETED): One-off article import capability
+  - Admin panel includes URL import field with optional source selection
+  - Backend scraper extracts title, content, images, and metadata from HTML
+  - AI auto-categorization using OpenAI GPT-4o-mini
+  - Prevents duplicate imports and respects deletion history
+  - Route: POST `/api/scrape/url` (admin-only)
+
+- **Database Schema Update**: Migrated article categories from JSON to PostgreSQL text[] arrays for improved filtering with `&&` operator
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.

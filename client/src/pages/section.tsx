@@ -18,12 +18,12 @@ export default function SectionPage() {
   const section = sections?.find(s => s.slug === slug);
 
   const { data: sources, isLoading: sourcesLoading } = useQuery<Source[]>({
-    queryKey: ["/api/sections", section?.id, "sources"],
+    queryKey: [`/api/sections/${section?.id}/sources`],
     enabled: !!section?.id,
   });
 
   const { data: articles, isLoading: articlesLoading } = useQuery<Article[]>({
-    queryKey: ["/api/sections", section?.id, "articles"],
+    queryKey: [`/api/sections/${section?.id}/articles`],
     enabled: !!section?.id,
   });
 
