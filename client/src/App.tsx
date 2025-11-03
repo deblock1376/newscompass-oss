@@ -8,6 +8,7 @@ import Home from "@/pages/home";
 import Summary from "@/pages/summary";
 import Collaborate from "@/pages/collaborate";
 import Category from "@/pages/category";
+import Section from "@/pages/section";
 import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/summary" component={Summary} />
       <Route path="/collaborate" component={Collaborate} />
       <Route path="/category/:category" component={Category} />
+      <Route path="/section/:slug" component={Section} />
       <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>

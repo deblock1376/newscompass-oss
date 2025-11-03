@@ -936,6 +936,164 @@ export default function AdminPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Section Form Dialog */}
+      <Dialog open={isSectionFormOpen} onOpenChange={setIsSectionFormOpen}>
+        <DialogContent data-testid="dialog-section-form">
+          <DialogHeader>
+            <DialogTitle>{editingSection ? "Edit Section" : "Create New Section"}</DialogTitle>
+            <DialogDescription>
+              Sections help organize sources into groups like "American Journalism Project" or "State Legislature News".
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="section-name">Section Name</Label>
+              <Input
+                id="section-name"
+                value={sectionFormData.name}
+                onChange={(e) => setSectionFormData({ ...sectionFormData, name: e.target.value })}
+                placeholder="e.g., American Journalism Project"
+                data-testid="input-section-name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="section-slug">URL Slug</Label>
+              <Input
+                id="section-slug"
+                value={sectionFormData.slug}
+                onChange={(e) => setSectionFormData({ ...sectionFormData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+                placeholder="e.g., american-journalism-project"
+                data-testid="input-section-slug"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                This will be the URL: /section/{sectionFormData.slug || 'your-slug'}
+              </p>
+            </div>
+            
+            <div>
+              <Label htmlFor="section-description">Description (Optional)</Label>
+              <Input
+                id="section-description"
+                value={sectionFormData.description}
+                onChange={(e) => setSectionFormData({ ...sectionFormData, description: e.target.value })}
+                placeholder="Brief description of this section"
+                data-testid="input-section-description"
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsSectionFormOpen(false);
+                setEditingSection(null);
+                setSectionFormData({ name: "", slug: "", description: "" });
+              }}
+              data-testid="button-cancel-section"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (editingSection) {
+                  updateSectionMutation.mutate({
+                    id: editingSection.id,
+                    data: sectionFormData
+                  });
+                } else {
+                  createSectionMutation.mutate(sectionFormData);
+                }
+              }}
+              disabled={!sectionFormData.name || !sectionFormData.slug || createSectionMutation.isPending || updateSectionMutation.isPending}
+              data-testid="button-save-section"
+            >
+              {(createSectionMutation.isPending || updateSectionMutation.isPending) ? "Saving..." : editingSection ? "Update Section" : "Create Section"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Source Assignment Dialog */}
+      <Dialog open={!!managingSourcesForSection} onOpenChange={(open) => !open && setManagingSourcesForSection(null)}>
+        <DialogContent data-testid="dialog-manage-section-sources" className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Manage Sources for {managingSourcesForSection?.name}</DialogTitle>
+            <DialogDescription>
+              Select which sources should appear in this section. Sources can appear in multiple sections.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="h-96">
+            <div className="space-y-2 pr-4">
+              {sources?.map((source) => (
+                <div key={source.id} className="flex items-center space-x-2 p-2 hover:bg-muted rounded">
+                  <Checkbox
+                    id={`source-${source.id}`}
+                    checked={selectedSourcesForSection.includes(source.id)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSelectedSourcesForSection([...selectedSourcesForSection, source.id]);
+                      } else {
+                        setSelectedSourcesForSection(selectedSourcesForSection.filter(id => id !== source.id));
+                      }
+                    }}
+                    data-testid={`checkbox-source-${source.id}`}
+                  />
+                  <Label
+                    htmlFor={`source-${source.id}`}
+                    className="text-sm font-normal cursor-pointer flex-1"
+                  >
+                    <div className="flex flex-col">
+                      <span>{source.name}</span>
+                      <span className="text-xs text-muted-foreground">{source.url}</span>
+                    </div>
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setManagingSourcesForSection(null)}
+              data-testid="button-cancel-source-assignment"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!managingSourcesForSection) return;
+                
+                const response = await fetch(`/api/sections/${managingSourcesForSection.id}/sources`);
+                const currentSources = await response.json();
+                const currentSourceIds = currentSources.map((s: Source) => s.id);
+                
+                const toAdd = selectedSourcesForSection.filter(id => !currentSourceIds.includes(id));
+                const toRemove = currentSourceIds.filter((id: string) => !selectedSourcesForSection.includes(id));
+                
+                for (const sourceId of toAdd) {
+                  await assignSourceMutation.mutateAsync({ sectionId: managingSourcesForSection.id, sourceId });
+                }
+                
+                for (const sourceId of toRemove) {
+                  await removeSourceMutation.mutateAsync({ sectionId: managingSourcesForSection.id, sourceId });
+                }
+                
+                setManagingSourcesForSection(null);
+              }}
+              disabled={assignSourceMutation.isPending || removeSourceMutation.isPending}
+              data-testid="button-save-source-assignment"
+            >
+              {(assignSourceMutation.isPending || removeSourceMutation.isPending) ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

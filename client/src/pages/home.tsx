@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
+import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/header";
 import ArticleGrid from "@/components/article-grid";
 import ArticleModal from "@/components/article-modal";
@@ -7,11 +8,11 @@ import SourceManagerModal from "@/components/source-manager-modal";
 import ChatWidget from "@/components/chat-widget";
 import { useArticles } from "@/hooks/use-articles";
 import { useSources } from "@/hooks/use-sources";
-import { type Article } from "@shared/schema";
+import { type Article, type Section } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Filter, Settings, ExternalLink, Users } from "lucide-react";
+import { Filter, Settings, ExternalLink, Users, Folder } from "lucide-react";
 import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
@@ -38,6 +39,10 @@ export default function Home() {
   }, [searchQuery, selectedCategories, selectedSources]);
 
   const { data: allSources = [], isLoading: sourcesLoading } = useSources();
+  
+  const { data: sections = [] } = useQuery<Section[]>({
+    queryKey: ["/api/sections"],
+  });
   
   // Filter to only show active sources in dropdown
   const activeSources = allSources.filter(source => source.isActive === "true").sort((a, b) => a.name.localeCompare(b.name));
@@ -167,8 +172,8 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Collaborate Button */}
-        <div className="mb-6">
+        {/* Action Buttons */}
+        <div className="mb-6 flex flex-col sm:flex-row gap-4">
           <Link href="/collaborate">
             <Button
               className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-6 py-3 shadow-md"
@@ -178,6 +183,24 @@ export default function Home() {
               Find Collaboration Opportunities
             </Button>
           </Link>
+          
+          {sections.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Folder className="h-4 w-4 text-muted-foreground" />
+              <Select onValueChange={(value) => window.location.href = `/section/${value}`}>
+                <SelectTrigger className="w-full sm:w-64" data-testid="select-section">
+                  <SelectValue placeholder="Browse sections" />
+                </SelectTrigger>
+                <SelectContent>
+                  {sections.map((section) => (
+                    <SelectItem key={section.id} value={section.slug} data-testid={`section-option-${section.slug}`}>
+                      {section.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
 
         <ArticleGrid 
