@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertSourceSchema, type InsertSource, type Source } from "@shared/schema";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { insertSourceSchema, type InsertSource, type Source, type Section } from "@shared/schema";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,9 +33,22 @@ const availableCategories = [
 
 export default function SourceManagerModal({ isOpen, onClose, editingSource }: SourceManagerModalProps) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isEditing = !!editingSource;
+  
+  // Fetch all sections
+  const { data: sections = [] } = useQuery<Section[]>({
+    queryKey: ["/api/sections"],
+    enabled: isOpen,
+  });
+  
+  // Fetch sections for the editing source
+  const { data: sourceSections = [] } = useQuery<Section[]>({
+    queryKey: ["/api/sources", editingSource?.id, "sections"],
+    enabled: isOpen && !!editingSource,
+  });
 
   const form = useForm<InsertSource>({
     resolver: zodResolver(insertSourceSchema),
@@ -58,6 +72,7 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
         isActive: editingSource.isActive,
       });
       setSelectedCategories(editingSource.categories || []);
+      setSelectedSections(sourceSections.map(s => s.id));
     } else {
       form.reset({
         name: "",
@@ -67,13 +82,22 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
         isActive: "true",
       });
       setSelectedCategories([]);
+      setSelectedSections([]);
     }
-  }, [editingSource, form]);
+  }, [editingSource, form, sourceSections]);
 
   const createSourceMutation = useMutation({
-    mutationFn: (data: InsertSource) => apiRequest("POST", "/api/sources", data),
-    onSuccess: () => {
+    mutationFn: async (data: InsertSource & { sectionIds: string[] }) => {
+      const response = await apiRequest("POST", "/api/sources", data);
+      return response.json();
+    },
+    onSuccess: async (newSource) => {
+      // Assign source to sections
+      for (const sectionId of selectedSections) {
+        await apiRequest("POST", `/api/sections/${sectionId}/sources/${newSource.id}`, {});
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
       toast({
         title: "Success",
         description: "Source added successfully",
@@ -90,9 +114,28 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
   });
 
   const updateSourceMutation = useMutation({
-    mutationFn: (data: InsertSource) => apiRequest("PUT", `/api/sources/${editingSource?.id}`, data),
-    onSuccess: () => {
+    mutationFn: async (data: InsertSource & { sectionIds: string[] }) => {
+      const response = await apiRequest("PUT", `/api/sources/${editingSource?.id}`, data);
+      return response.json();
+    },
+    onSuccess: async () => {
+      if (!editingSource) return;
+      
+      // Update section assignments
+      const currentSectionIds = sourceSections.map(s => s.id);
+      const toAdd = selectedSections.filter(id => !currentSectionIds.includes(id));
+      const toRemove = currentSectionIds.filter(id => !selectedSections.includes(id));
+      
+      for (const sectionId of toAdd) {
+        await apiRequest("POST", `/api/sections/${sectionId}/sources/${editingSource.id}`, {});
+      }
+      
+      for (const sectionId of toRemove) {
+        await apiRequest("DELETE", `/api/sections/${sectionId}/sources/${editingSource.id}`, {});
+      }
+      
       queryClient.invalidateQueries({ queryKey: ["/api/sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
       toast({
         title: "Success",
         description: "Source updated successfully",
@@ -131,6 +174,7 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
   const handleClose = () => {
     form.reset();
     setSelectedCategories([]);
+    setSelectedSections([]);
     onClose();
   };
 
@@ -159,6 +203,7 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
     const submissionData = {
       ...data,
       categories: selectedCategories,
+      sectionIds: selectedSections,
     };
     
     if (isEditing) {
@@ -242,6 +287,45 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
                   </label>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Assign to Sections</Label>
+              <p className="text-xs text-muted-foreground">
+                Sources assigned only to hidden sections (like AJP) won't appear on the main homepage
+              </p>
+              <ScrollArea className="h-32 border rounded-md p-2">
+                <div className="space-y-2">
+                  {sections.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic">No sections available</p>
+                  ) : (
+                    sections.map((section) => (
+                      <label
+                        key={section.id}
+                        className="flex items-center space-x-2 cursor-pointer"
+                        data-testid={`section-checkbox-${section.slug}`}
+                      >
+                        <Checkbox
+                          checked={selectedSections.includes(section.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedSections([...selectedSections, section.id]);
+                            } else {
+                              setSelectedSections(selectedSections.filter(id => id !== section.id));
+                            }
+                          }}
+                        />
+                        <div className="flex-1">
+                          <span className="text-sm">{section.name}</span>
+                          {section.hidden && (
+                            <span className="ml-2 text-xs text-muted-foreground italic">(hidden)</span>
+                          )}
+                        </div>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </ScrollArea>
             </div>
 
             <div className="flex space-x-3 pt-4">

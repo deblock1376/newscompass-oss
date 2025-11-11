@@ -86,9 +86,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filters: any = {};
       if (search) filters.search = search as string;
       if (categories) filters.categories = (categories as string).split(",");
-      if (sourceIds) filters.sourceIds = (sourceIds as string).split(",");
       if (limit) filters.limit = parseInt(limit as string);
       if (offset) filters.offset = parseInt(offset as string);
+
+      // If sourceIds are explicitly provided (from user filtering), use them
+      if (sourceIds) {
+        filters.sourceIds = (sourceIds as string).split(",");
+      } else {
+        // Otherwise, filter out sources that shouldn't appear on the homepage
+        const allSources = await storage.getSources();
+        const allSections = await storage.getSections();
+        
+        // Get IDs of hidden sections
+        const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+        
+        const allowedSourceIds: string[] = [];
+        
+        for (const source of allSources) {
+          // Exclude inactive sources
+          if (source.isActive === "false") {
+            continue;
+          }
+          
+          // Get sections this source is assigned to
+          const sourceSections = await storage.getSectionsBySource(source.id);
+          
+          if (sourceSections.length === 0) {
+            // Source not assigned to any section - allow on homepage (backward compatibility)
+            allowedSourceIds.push(source.id);
+          } else {
+            // Check if source is assigned to at least one non-hidden section
+            const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+            if (hasNonHiddenSection) {
+              allowedSourceIds.push(source.id);
+            }
+          }
+        }
+        
+        filters.sourceIds = allowedSourceIds;
+      }
 
       const articles = await storage.getArticles(filters);
       res.json(articles);
