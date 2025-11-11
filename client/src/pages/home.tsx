@@ -184,7 +184,7 @@ export default function Home() {
             </Button>
           </Link>
           
-          {sections.length > 0 && (
+          {sections.filter(section => !section.hidden).length > 0 && (
             <div className="flex items-center gap-2">
               <Folder className="h-4 w-4 text-muted-foreground" />
               <Select onValueChange={(value) => window.location.href = `/section/${value}`}>
@@ -192,7 +192,7 @@ export default function Home() {
                   <SelectValue placeholder="Browse sections" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sections.map((section) => (
+                  {sections.filter(section => !section.hidden).map((section) => (
                     <SelectItem key={section.id} value={section.slug} data-testid={`section-option-${section.slug}`}>
                       {section.name}
                     </SelectItem>
