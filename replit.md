@@ -11,6 +11,13 @@ This is a full-stack article aggregation and news management application built w
   - Section navigation dropdown on homepage
   - Database tables: `sections` and `source_sections` junction table
 
+- **Isolated Sections & Source Filtering** (COMPLETED - Nov 11, 2025): Enhanced section management with homepage filtering
+  - Hidden sections (e.g., AJP) accessible via direct URL but excluded from main navigation
+  - Source-to-section assignment via checkboxes in source creation/editing forms
+  - Smart homepage filtering: excludes inactive sources and sources only in hidden sections
+  - Backward compatibility: unassigned sources continue to appear on homepage
+  - Sources can belong to multiple sections; appear on homepage if in at least one non-hidden section
+
 - **Individual Article URL Import** (COMPLETED): One-off article import capability
   - Admin panel includes URL import field with optional source selection
   - Backend scraper extracts title, content, images, and metadata from HTML
