@@ -30,7 +30,7 @@ export default function AdminPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [isSectionFormOpen, setIsSectionFormOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<Section | null>(null);
-  const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "" });
+  const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "", hidden: false });
   const [managingSourcesForSection, setManagingSourcesForSection] = useState<Section | null>(null);
   const [selectedSourcesForSection, setSelectedSourcesForSection] = useState<string[]>([]);
   const [articleUrl, setArticleUrl] = useState("");
@@ -206,7 +206,7 @@ export default function AdminPage() {
 
   // Section mutations
   const createSectionMutation = useMutation({
-    mutationFn: async (data: { name: string; slug: string; description?: string }) => {
+    mutationFn: async (data: { name: string; slug: string; description?: string; hidden?: boolean }) => {
       const response = await apiRequest("POST", "/api/sections", data);
       return response.json();
     },
@@ -217,7 +217,7 @@ export default function AdminPage() {
         description: "Section created successfully",
       });
       setIsSectionFormOpen(false);
-      setSectionFormData({ name: "", slug: "", description: "" });
+      setSectionFormData({ name: "", slug: "", description: "", hidden: false });
     },
     onError: () => {
       toast({
@@ -229,7 +229,7 @@ export default function AdminPage() {
   });
 
   const updateSectionMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; description?: string } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; description?: string; hidden?: boolean } }) => {
       const response = await apiRequest("PUT", `/api/sections/${id}`, data);
       return response.json();
     },
@@ -241,7 +241,7 @@ export default function AdminPage() {
       });
       setEditingSection(null);
       setIsSectionFormOpen(false);
-      setSectionFormData({ name: "", slug: "", description: "" });
+      setSectionFormData({ name: "", slug: "", description: "", hidden: false });
     },
     onError: () => {
       toast({
@@ -851,7 +851,7 @@ export default function AdminPage() {
                   onClick={() => {
                     setIsSectionFormOpen(true);
                     setEditingSection(null);
-                    setSectionFormData({ name: "", slug: "", description: "" });
+                    setSectionFormData({ name: "", slug: "", description: "", hidden: false });
                   }}
                   data-testid="button-add-section"
                 >
@@ -892,6 +892,7 @@ export default function AdminPage() {
                                   name: section.name,
                                   slug: section.slug,
                                   description: section.description || "",
+                                  hidden: section.hidden || false,
                                 });
                                 setIsSectionFormOpen(true);
                               }}
@@ -1060,6 +1061,18 @@ export default function AdminPage() {
                 data-testid="input-section-description"
               />
             </div>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="section-hidden"
+                checked={sectionFormData.hidden}
+                onCheckedChange={(checked) => setSectionFormData({ ...sectionFormData, hidden: checked as boolean })}
+                data-testid="checkbox-section-hidden"
+              />
+              <Label htmlFor="section-hidden" className="text-sm font-normal cursor-pointer">
+                Hidden section (won't appear in homepage navigation)
+              </Label>
+            </div>
           </div>
           
           <DialogFooter>
@@ -1068,7 +1081,7 @@ export default function AdminPage() {
               onClick={() => {
                 setIsSectionFormOpen(false);
                 setEditingSection(null);
-                setSectionFormData({ name: "", slug: "", description: "" });
+                setSectionFormData({ name: "", slug: "", description: "", hidden: false });
               }}
               data-testid="button-cancel-section"
             >

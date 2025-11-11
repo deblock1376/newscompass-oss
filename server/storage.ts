@@ -328,6 +328,7 @@ export class DatabaseStorage implements IStorage {
         name: sections.name,
         slug: sections.slug,
         description: sections.description,
+        hidden: sections.hidden,
         createdAt: sections.createdAt,
       })
       .from(sourceSections)
