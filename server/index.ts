@@ -5,6 +5,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { Pool } from "@neondatabase/serverless";
 import MemoryStore from "memorystore";
+import { storage } from "./storage";
 
 // Extend Express Request type for session
 declare module 'express-session' {
@@ -90,6 +91,14 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize AI prompts on startup
+  try {
+    await storage.initializePrompts();
+    log('AI prompts initialized successfully');
+  } catch (error) {
+    console.error('Warning: Failed to initialize AI prompts:', error);
+  }
+
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

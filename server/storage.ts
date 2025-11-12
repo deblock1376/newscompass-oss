@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, sources, articles, deletedArticles, sections, sourceSections } from "@shared/schema";
+import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, articles, deletedArticles, sections, sourceSections, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -48,9 +48,19 @@ export interface IStorage {
   removeSourceFromSection(sourceId: string, sectionId: string): Promise<boolean>;
   getSourcesBySection(sectionId: string): Promise<Source[]>;
   getSectionsBySource(sourceId: string): Promise<Section[]>;
+
+  // AI Prompts
+  getPrompt(promptKey: string): Promise<string>;
+  updatePrompt(promptKey: string, promptText: string): Promise<AiPrompt | undefined>;
+  listPrompts(): Promise<AiPrompt[]>;
+  initializePrompts(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Simple in-memory cache for AI prompts
+  private promptCache: Map<string, { text: string; cachedAt: number }> = new Map();
+  private readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
   // Sources
   async getSources(): Promise<Source[]> {
     return await db.select().from(sources);
@@ -335,6 +345,79 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(sections, eq(sourceSections.sectionId, sections.id))
       .where(eq(sourceSections.sourceId, sourceId));
     return result;
+  }
+
+  // AI Prompts with caching
+  async getPrompt(promptKey: string): Promise<string> {
+    // Check cache first
+    const cached = this.promptCache.get(promptKey);
+    if (cached && Date.now() - cached.cachedAt < this.CACHE_TTL) {
+      return cached.text;
+    }
+
+    // Try to fetch from database
+    const result = await db.select().from(aiPrompts).where(eq(aiPrompts.promptKey, promptKey));
+    
+    if (result[0]) {
+      // Cache and return
+      this.promptCache.set(promptKey, { text: result[0].promptText, cachedAt: Date.now() });
+      return result[0].promptText;
+    }
+
+    // Fall back to default if not in DB
+    const defaultPrompt = DEFAULT_AI_PROMPTS[promptKey];
+    if (defaultPrompt) {
+      return defaultPrompt.text;
+    }
+
+    throw new Error(`Prompt not found: ${promptKey}`);
+  }
+
+  async updatePrompt(promptKey: string, promptText: string): Promise<AiPrompt | undefined> {
+    // Validate prompt
+    if (!promptText || promptText.trim().length === 0) {
+      throw new Error('Prompt text cannot be empty');
+    }
+    if (promptText.length > 10000) {
+      throw new Error('Prompt text is too long (max 10000 characters)');
+    }
+
+    // Update or insert
+    const existing = await db.select().from(aiPrompts).where(eq(aiPrompts.promptKey, promptKey));
+    
+    let result;
+    if (existing[0]) {
+      // Update existing
+      result = await db
+        .update(aiPrompts)
+        .set({ promptText, updatedAt: new Date() })
+        .where(eq(aiPrompts.promptKey, promptKey))
+        .returning();
+    } else {
+      // Insert new
+      const description = DEFAULT_AI_PROMPTS[promptKey]?.description || `AI prompt for ${promptKey}`;
+      result = await db.insert(aiPrompts).values({ promptKey, promptText, description }).returning();
+    }
+
+    // Invalidate cache
+    this.promptCache.delete(promptKey);
+
+    return result[0];
+  }
+
+  async listPrompts(): Promise<AiPrompt[]> {
+    return await db.select().from(aiPrompts);
+  }
+
+  async initializePrompts(): Promise<void> {
+    // Seed database with default prompts if they don't exist
+    for (const [key, { text, description }] of Object.entries(DEFAULT_AI_PROMPTS)) {
+      const existing = await db.select().from(aiPrompts).where(eq(aiPrompts.promptKey, key));
+      if (existing.length === 0) {
+        await db.insert(aiPrompts).values({ promptKey: key, promptText: text, description });
+        console.log(`[Storage] Seeded default AI prompt: ${key}`);
+      }
+    }
   }
 }
 
