@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { storage } from "../storage";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -48,47 +49,9 @@ export async function curateArticles(articles: Array<{
     categories: article.categories
   }));
 
-  const prompt = `You are a seasoned news editor with 15+ years of experience curating breaking news from multiple sources. Your specialty is identifying trending stories, evaluating newsworthiness, and presenting balanced coverage with editorial insight.
-
-TASK: Analyze the following articles and rank them by editorial importance, considering:
-
-EDITORIAL CRITERIA:
-- Timeliness: How recent and relevant is the story (consider publication dates)
-- Impact: Stories with broad societal impact or emerging trends
-- Public Interest: Topics that matter to informed readers
-- Newsworthiness: Breaking developments, investigations, policy changes
-- Source Credibility: Consider the reputation of nonprofit/investigative sources
-- Story Momentum: Topics likely to develop or generate follow-up coverage
-
-ARTICLES TO ANALYZE:
-${JSON.stringify(articlesForAnalysis, null, 2)}
-
-INSTRUCTIONS:
-1. Score each article from 1-100 (100 = most important/newsworthy)
-2. Assign priority levels: high (80-100), medium (50-79), low (1-49)
-3. Provide brief reasoning for each score focusing on editorial criteria
-4. Identify the most compelling story as the featured article
-5. Write a concise 250-400 word editorial summary in markdown format that includes:
-   - Overview: What are the major themes emerging from today's stories?
-   - Key Issues: Break down the most important developments Americans should track
-   - National Impact: Why these stories matter for the country
-   - What to Watch: What should readers be following next?
-   - Embed relevant article links using markdown format [Article Title](sourceUrl) throughout the text
-   - Structure with headers, bullets, and clear paragraphs for readability
-
-Respond in JSON format:
-{
-  "articles": [
-    {
-      "id": "article_id",
-      "score": 85,
-      "reasoning": "Brief explanation of editorial importance",
-      "priority": "high"
-    }
-  ],
-  "summary": "250-400 word concise editorial summary in markdown format with embedded [Article Title](sourceUrl) links, structured with headers and clear sections covering major themes, key issues, national impact, and what to watch next",
-  "featuredArticleId": "id_of_most_compelling_story"
-}`;
+  // Fetch prompt from database with fallback to default
+  const promptTemplate = await storage.getPrompt('curation');
+  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
 
   try {
     const response = await openai.chat.completions.create({
@@ -303,30 +266,11 @@ export async function categorizeArticle(
   const textToAnalyze = summary || content || title;
   const truncatedText = textToAnalyze.substring(0, 1000); // Limit to reduce token usage
 
-  const prompt = `You are categorizing environmental journalism articles. Based on the title and content below, select all relevant categories that apply.
-
-TITLE: ${title}
-
-CONTENT: ${truncatedText}
-
-AVAILABLE CATEGORIES:
-- Data Centers: Articles about server farms, tech infrastructure, digital infrastructure environmental impact
-- Climate: Articles about climate change, global warming, carbon emissions, climate policy
-- Energy: Articles about renewable energy, fossil fuels, utilities, power generation, energy policy
-- Water: Articles about water rights, drought, water pollution, water infrastructure, water policy
-- Public Lands: Articles about national parks, conservation, federal lands, wilderness protection
-- Environment: General environmental topics that don't fit other categories (use as catch-all)
-
-INSTRUCTIONS:
-1. Select ALL categories that are relevant (an article can have multiple categories)
-2. Be generous but accurate - if it's clearly related, include it
-3. Always include at least "Environment" if no other category fits
-4. Return as a JSON array of category names
-
-Respond in JSON format:
-{
-  "categories": ["Category 1", "Category 2"]
-}`;
+  // Fetch prompt from database with fallback to default
+  const promptTemplate = await storage.getPrompt('categorization');
+  const prompt = promptTemplate
+    .replace('{{TITLE}}', title)
+    .replace('{{CONTENT}}', truncatedText);
 
   try {
     const response = await openai.chat.completions.create({

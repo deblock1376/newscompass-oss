@@ -564,6 +564,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  // AI Prompts routes (admin-only)
+  app.get("/api/admin/prompts", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const prompts = await storage.listPrompts();
+      res.json(prompts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch prompts" });
+    }
+  });
+
+  app.put("/api/admin/prompts/:key", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const { promptText } = req.body;
+      if (!promptText || typeof promptText !== 'string') {
+        return res.status(400).json({ message: "promptText is required and must be a string" });
+      }
+
+      const updated = await storage.updatePrompt(req.params.key, promptText);
+      if (!updated) {
+        return res.status(404).json({ message: "Prompt not found" });
+      }
+      res.json(updated);
+    } catch (error: any) {
+      if (error.message?.includes('empty') || error.message?.includes('too long')) {
+        return res.status(400).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to update prompt" });
+    }
+  });
+
   // Sections routes
   app.get("/api/sections", async (req, res) => {
     try {

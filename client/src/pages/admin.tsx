@@ -11,13 +11,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { type Article, type Source, type Section } from "@shared/schema";
+import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
 import { useSources } from "@/hooks/use-sources";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
@@ -35,6 +36,7 @@ export default function AdminPage() {
   const [selectedSourcesForSection, setSelectedSourcesForSection] = useState<string[]>([]);
   const [articleUrl, setArticleUrl] = useState("");
   const [selectedSourceForUrl, setSelectedSourceForUrl] = useState<string>("");
+  const [editedPrompts, setEditedPrompts] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Available categories
@@ -72,6 +74,11 @@ export default function AdminPage() {
 
   const { data: sections, isLoading: sectionsLoading } = useQuery<Section[]>({
     queryKey: ["/api/sections"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: aiPrompts, isLoading: promptsLoading } = useQuery<AiPrompt[]>({
+    queryKey: ["/api/admin/prompts"],
     enabled: isAuthenticated,
   });
 
@@ -339,6 +346,33 @@ export default function AdminPage() {
     },
   });
 
+  const updatePromptMutation = useMutation({
+    mutationFn: async ({ key, promptText }: { key: string; promptText: string }) => {
+      const response = await apiRequest("PUT", `/api/admin/prompts/${key}`, { promptText });
+      return response.json();
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/prompts"] });
+      toast({
+        title: "Success",
+        description: "AI prompt updated successfully",
+      });
+      // Only remove the saved prompt from editedPrompts, preserve others
+      setEditedPrompts(prev => {
+        const newEdited = { ...prev };
+        delete newEdited[variables.key];
+        return newEdited;
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update prompt",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     authMutation.mutate(password);
@@ -468,10 +502,14 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-2xl">
+            <TabsList className="grid w-full grid-cols-4 max-w-3xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
               <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
+              <TabsTrigger value="prompts" data-testid="tab-prompts">
+                <Sparkles className="h-4 w-4 mr-1.5" />
+                AI Prompts
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -940,6 +978,128 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="prompts" className="mt-0">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold">AI Prompts Management</h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Customize the AI prompts used for article curation and categorization. Changes take effect immediately.
+                  </p>
+                </div>
+              </div>
+
+              {promptsLoading ? (
+                <div className="text-center py-8">Loading prompts...</div>
+              ) : (
+                <div className="space-y-6">
+                  {aiPrompts?.map((prompt) => {
+                    const currentValue = editedPrompts[prompt.promptKey] ?? prompt.promptText;
+                    const isEdited = editedPrompts[prompt.promptKey] !== undefined;
+                    const isDefault = currentValue === DEFAULT_AI_PROMPTS[prompt.promptKey]?.text;
+
+                    return (
+                      <Card key={prompt.promptKey} data-testid={`card-prompt-${prompt.promptKey}`}>
+                        <CardHeader>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-base capitalize flex items-center gap-2">
+                                {prompt.promptKey} Prompt
+                                {!isDefault && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Modified
+                                  </Badge>
+                                )}
+                              </CardTitle>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {prompt.description}
+                              </p>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label htmlFor={`prompt-${prompt.promptKey}`} className="text-sm font-medium">
+                                Prompt Text
+                              </Label>
+                              <span className="text-xs text-muted-foreground">
+                                {currentValue.length} characters
+                              </span>
+                            </div>
+                            <Textarea
+                              id={`prompt-${prompt.promptKey}`}
+                              value={currentValue}
+                              onChange={(e) => {
+                                setEditedPrompts({
+                                  ...editedPrompts,
+                                  [prompt.promptKey]: e.target.value
+                                });
+                              }}
+                              className="min-h-[300px] font-mono text-sm"
+                              placeholder="Enter AI prompt..."
+                              data-testid={`textarea-prompt-${prompt.promptKey}`}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              {prompt.promptKey === 'curation' && 
+                                'Use {{ARTICLES_JSON}} as placeholder for article data.'}
+                              {prompt.promptKey === 'categorization' && 
+                                'Use {{TITLE}} and {{CONTENT}} as placeholders for article data.'}
+                            </p>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={() => {
+                                updatePromptMutation.mutate({
+                                  key: prompt.promptKey,
+                                  promptText: currentValue
+                                });
+                              }}
+                              disabled={!isEdited || updatePromptMutation.isPending}
+                              data-testid={`button-save-prompt-${prompt.promptKey}`}
+                            >
+                              {updatePromptMutation.isPending ? 'Saving...' : 'Save Changes'}
+                            </Button>
+                            
+                            {isEdited && (
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  const newEdited = { ...editedPrompts };
+                                  delete newEdited[prompt.promptKey];
+                                  setEditedPrompts(newEdited);
+                                }}
+                                data-testid={`button-cancel-prompt-${prompt.promptKey}`}
+                              >
+                                Cancel
+                              </Button>
+                            )}
+
+                            {!isDefault && (
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  setEditedPrompts({
+                                    ...editedPrompts,
+                                    [prompt.promptKey]: DEFAULT_AI_PROMPTS[prompt.promptKey].text
+                                  });
+                                }}
+                                data-testid={`button-reset-prompt-${prompt.promptKey}`}
+                              >
+                                Reset to Default
+                              </Button>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>
