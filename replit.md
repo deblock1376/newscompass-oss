@@ -25,6 +25,16 @@ This is a full-stack article aggregation and news management application built w
   - Prevents duplicate imports and respects deletion history
   - Route: POST `/api/scrape/url` (admin-only)
 
+- **AI Prompts Management** (COMPLETED - Nov 12, 2025): Database-backed AI prompt customization system
+  - Admin UI tab for editing AI prompts used by OpenAI services
+  - Two editable prompts: curation (editorial analysis/ranking) and categorization (auto-assign categories)
+  - Dynamic prompt loading from database with 5-minute cache for performance
+  - Admin can edit, save, cancel changes, and reset to defaults
+  - Visual indicators for modified prompts with character counters
+  - Automatic database seeding with default prompts on server startup
+  - Routes: GET `/api/admin/prompts`, PUT `/api/admin/prompts/:key` (both admin-only)
+  - Fallback to hardcoded defaults if database unavailable (resilient design)
+
 - **Database Schema Update**: Migrated article categories from JSON to PostgreSQL text[] arrays for improved filtering with `&&` operator
 
 # User Preferences
