@@ -298,37 +298,59 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
             <div className="space-y-2">
               <Label>Assign to Sections</Label>
               <p className="text-xs text-muted-foreground">
-                Sources assigned only to hidden sections (like AJP) won't appear on the main homepage
+                <strong>Note:</strong> AJP sources are exclusive - they will only appear in the AJP section and nowhere else.
               </p>
               <ScrollArea className="h-32 border rounded-md p-2">
                 <div className="space-y-2">
                   {sections.length === 0 ? (
                     <p className="text-sm text-muted-foreground italic">No sections available</p>
                   ) : (
-                    sections.map((section) => (
-                      <label
-                        key={section.id}
-                        className="flex items-center space-x-2 cursor-pointer"
-                        data-testid={`section-checkbox-${section.slug}`}
-                      >
-                        <Checkbox
-                          checked={selectedSections.includes(section.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedSections([...selectedSections, section.id]);
-                            } else {
-                              setSelectedSections(selectedSections.filter(id => id !== section.id));
-                            }
-                          }}
-                        />
-                        <div className="flex-1">
-                          <span className="text-sm">{section.name}</span>
-                          {section.hidden && (
-                            <span className="ml-2 text-xs text-muted-foreground italic">(hidden)</span>
-                          )}
-                        </div>
-                      </label>
-                    ))
+                    sections.map((section) => {
+                      const isAjp = section.slug === 'ajp';
+                      const ajpSection = sections.find(s => s.slug === 'ajp');
+                      const ajpSelected = ajpSection && selectedSections.includes(ajpSection.id);
+                      const otherSectionsSelected = selectedSections.some(id => {
+                        const s = sections.find(sec => sec.id === id);
+                        return s && s.slug !== 'ajp';
+                      });
+                      
+                      const isCurrentlySelected = selectedSections.includes(section.id);
+                      
+                      // Only disable checkboxes for NEW selections that would violate exclusivity
+                      // Allow unchecking to resolve conflicts
+                      const isDisabled = !isCurrentlySelected && (
+                        (isAjp && otherSectionsSelected) || (!isAjp && ajpSelected)
+                      );
+                      
+                      return (
+                        <label
+                          key={section.id}
+                          className={`flex items-center space-x-2 ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                          data-testid={`section-checkbox-${section.slug}`}
+                        >
+                          <Checkbox
+                            checked={isCurrentlySelected}
+                            disabled={isDisabled}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedSections([...selectedSections, section.id]);
+                              } else {
+                                setSelectedSections(selectedSections.filter(id => id !== section.id));
+                              }
+                            }}
+                          />
+                          <div className="flex-1">
+                            <span className="text-sm">{section.name}</span>
+                            {section.slug === 'ajp' && (
+                              <span className="ml-2 text-xs text-amber-600 font-medium">(exclusive)</span>
+                            )}
+                            {section.hidden && section.slug !== 'ajp' && (
+                              <span className="ml-2 text-xs text-muted-foreground italic">(hidden)</span>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })
                   )}
                 </div>
               </ScrollArea>

@@ -97,8 +97,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allSources = await storage.getSources();
         const allSections = await storage.getSections();
         
-        // Get IDs of hidden sections
+        // Get IDs of hidden sections and specifically the AJP section
         const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+        const ajpSection = allSections.find(s => s.slug === 'ajp');
+        const ajpSectionId = ajpSection?.id;
         
         const allowedSourceIds: string[] = [];
         
@@ -110,6 +112,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Get sections this source is assigned to
           const sourceSections = await storage.getSectionsBySource(source.id);
+          
+          // EXCLUSIVE RULE: Exclude sources assigned to AJP from homepage
+          if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+            continue;
+          }
           
           if (sourceSections.length === 0) {
             // Source not assigned to any section - allow on homepage (backward compatibility)
@@ -740,8 +747,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get articles for a specific section (based on section's sources)
   app.get("/api/sections/:sectionId/articles", async (req, res) => {
     try {
+      const currentSection = await storage.getSection(req.params.sectionId);
+      if (!currentSection) {
+        return res.status(404).json({ message: "Section not found" });
+      }
+
       const sources = await storage.getSourcesBySection(req.params.sectionId);
-      const sourceIds = sources.map(s => s.id);
+      let sourceIds = sources.map(s => s.id);
+      
+      // EXCLUSIVE RULE: If this is NOT the AJP section, exclude sources that are in AJP
+      if (currentSection.slug !== 'ajp') {
+        const allSections = await storage.getSections();
+        const ajpSection = allSections.find(s => s.slug === 'ajp');
+        
+        if (ajpSection) {
+          // Get all sources in AJP
+          const ajpSources = await storage.getSourcesBySection(ajpSection.id);
+          const ajpSourceIds = ajpSources.map(s => s.id);
+          
+          // Filter out any sources that are in AJP
+          sourceIds = sourceIds.filter(id => !ajpSourceIds.includes(id));
+        }
+      }
       
       const filters: any = { sourceIds };
       
