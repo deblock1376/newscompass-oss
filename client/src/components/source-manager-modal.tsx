@@ -72,7 +72,6 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
         isActive: editingSource.isActive,
       });
       setSelectedCategories(editingSource.categories || []);
-      setSelectedSections(sourceSections.map(s => s.id));
     } else {
       form.reset({
         name: "",
@@ -84,7 +83,14 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
       setSelectedCategories([]);
       setSelectedSections([]);
     }
-  }, [editingSource, form, sourceSections]);
+  }, [editingSource, form]);
+
+  // Update selected sections when source sections are loaded
+  useEffect(() => {
+    if (editingSource && sourceSections.length > 0) {
+      setSelectedSections(sourceSections.map(s => s.id));
+    }
+  }, [editingSource?.id, sourceSections.length]);
 
   const createSourceMutation = useMutation({
     mutationFn: async (data: InsertSource & { sectionIds: string[] }) => {
@@ -216,7 +222,7 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
   const isPending = createSourceMutation.isPending || updateSourceMutation.isPending;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden" data-testid="source-manager-modal">
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>{isEditing ? "Edit Source" : "Add News Source"}</DialogTitle>
