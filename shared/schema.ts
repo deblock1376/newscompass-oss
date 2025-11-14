@@ -50,6 +50,14 @@ export const sourceSections = pgTable("source_sections", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const sectionArticleOrder = pgTable("section_article_order", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sectionId: varchar("section_id").references(() => sections.id, { onDelete: "cascade" }).notNull(),
+  articleId: varchar("article_id").references(() => articles.id, { onDelete: "cascade" }).notNull(),
+  displayOrder: integer("display_order").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const aiPrompts = pgTable("ai_prompts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   promptKey: text("prompt_key").notNull().unique(),
@@ -83,6 +91,11 @@ export const insertSourceSectionSchema = createInsertSchema(sourceSections).omit
   createdAt: true,
 });
 
+export const insertSectionArticleOrderSchema = createInsertSchema(sectionArticleOrder).omit({
+  id: true,
+  updatedAt: true,
+});
+
 export const insertAiPromptSchema = createInsertSchema(aiPrompts).omit({
   id: true,
   updatedAt: true,
@@ -98,6 +111,8 @@ export type InsertSection = z.infer<typeof insertSectionSchema>;
 export type Section = typeof sections.$inferSelect;
 export type InsertSourceSection = z.infer<typeof insertSourceSectionSchema>;
 export type SourceSection = typeof sourceSections.$inferSelect;
+export type InsertSectionArticleOrder = z.infer<typeof insertSectionArticleOrderSchema>;
+export type SectionArticleOrder = typeof sectionArticleOrder.$inferSelect;
 export type InsertAiPrompt = z.infer<typeof insertAiPromptSchema>;
 export type AiPrompt = typeof aiPrompts.$inferSelect;
 
