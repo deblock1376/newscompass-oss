@@ -40,6 +40,7 @@ export const sections = pgTable("sections", {
   slug: text("slug").notNull().unique(),
   description: text("description"),
   hidden: boolean("hidden").default(false),
+  showImages: boolean("show_images").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
