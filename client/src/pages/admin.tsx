@@ -14,7 +14,7 @@ import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, format } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
 import { useSources } from "@/hooks/use-sources";
