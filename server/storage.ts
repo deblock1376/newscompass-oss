@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, articles, deletedArticles, sections, sourceSections, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
+import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, articles, deletedArticles, sections, sourceSections, sectionArticleOrder, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -48,6 +48,11 @@ export interface IStorage {
   removeSourceFromSection(sourceId: string, sectionId: string): Promise<boolean>;
   getSourcesBySection(sectionId: string): Promise<Source[]>;
   getSectionsBySource(sourceId: string): Promise<Section[]>;
+
+  // Section Article Ordering
+  setSectionArticleOrder(sectionId: string, articleOrders: Array<{ articleId: string; displayOrder: number }>): Promise<boolean>;
+  getSectionArticleOrder(sectionId: string): Promise<Array<{ articleId: string; displayOrder: number }>>;
+  clearSectionArticleOrder(sectionId: string): Promise<boolean>;
 
   // AI Prompts
   getPrompt(promptKey: string): Promise<string>;
@@ -345,6 +350,55 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(sections, eq(sourceSections.sectionId, sections.id))
       .where(eq(sourceSections.sourceId, sourceId));
     return result;
+  }
+
+  // Section Article Ordering
+  async setSectionArticleOrder(
+    sectionId: string,
+    articleOrders: Array<{ articleId: string; displayOrder: number }>
+  ): Promise<boolean> {
+    try {
+      // Transactional: delete existing orders and insert new ones
+      await db.delete(sectionArticleOrder).where(eq(sectionArticleOrder.sectionId, sectionId));
+      
+      if (articleOrders.length > 0) {
+        await db.insert(sectionArticleOrder).values(
+          articleOrders.map(({ articleId, displayOrder }) => ({
+            sectionId,
+            articleId,
+            displayOrder,
+          }))
+        );
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Error setting section article order:', error);
+      return false;
+    }
+  }
+
+  async getSectionArticleOrder(sectionId: string): Promise<Array<{ articleId: string; displayOrder: number }>> {
+    const result = await db
+      .select({
+        articleId: sectionArticleOrder.articleId,
+        displayOrder: sectionArticleOrder.displayOrder,
+      })
+      .from(sectionArticleOrder)
+      .where(eq(sectionArticleOrder.sectionId, sectionId))
+      .orderBy(asc(sectionArticleOrder.displayOrder));
+    
+    return result;
+  }
+
+  async clearSectionArticleOrder(sectionId: string): Promise<boolean> {
+    try {
+      await db.delete(sectionArticleOrder).where(eq(sectionArticleOrder.sectionId, sectionId));
+      return true;
+    } catch (error) {
+      console.error('Error clearing section article order:', error);
+      return false;
+    }
   }
 
   // AI Prompts with caching
