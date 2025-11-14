@@ -178,11 +178,19 @@ export const updateArticleCategoriesSchema = z.object({
   categories: z.array(z.string()),
 });
 
+export const setSectionArticleOrderSchema = z.object({
+  articleOrders: z.array(z.object({
+    articleId: z.string(),
+    displayOrder: z.number(),
+  })).max(100, "Cannot manually order more than 100 articles per section"),
+});
+
 export type AdminAuth = z.infer<typeof adminAuthSchema>;
 export type UpdateArticleOrder = z.infer<typeof updateArticleOrderSchema>;
 export type ReorderArticles = z.infer<typeof reorderArticlesSchema>;
 export type UpdateArticleImage = z.infer<typeof updateArticleImageSchema>;
 export type UpdateArticleCategories = z.infer<typeof updateArticleCategoriesSchema>;
+export type SetSectionArticleOrder = z.infer<typeof setSectionArticleOrderSchema>;
 
 // Default AI prompts
 export const DEFAULT_AI_PROMPTS: Record<string, { text: string; description: string }> = {

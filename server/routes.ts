@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles, analyzeCollaboration } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
-import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema } from "@shared/schema";
+import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -744,33 +744,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get articles for a specific section (based on section's sources)
+  // Get articles for a specific section (based on section's sources and custom ordering)
   app.get("/api/sections/:sectionId/articles", async (req, res) => {
     try {
-      const currentSection = await storage.getSection(req.params.sectionId);
-      if (!currentSection) {
-        return res.status(404).json({ message: "Section not found" });
-      }
-
-      const sources = await storage.getSourcesBySection(req.params.sectionId);
-      let sourceIds = sources.map(s => s.id);
-      
-      // EXCLUSIVE RULE: If this is NOT the AJP section, exclude sources that are in AJP
-      if (currentSection.slug !== 'ajp') {
-        const allSections = await storage.getSections();
-        const ajpSection = allSections.find(s => s.slug === 'ajp');
-        
-        if (ajpSection) {
-          // Get all sources in AJP
-          const ajpSources = await storage.getSourcesBySection(ajpSection.id);
-          const ajpSourceIds = ajpSources.map(s => s.id);
-          
-          // Filter out any sources that are in AJP
-          sourceIds = sourceIds.filter(id => !ajpSourceIds.includes(id));
-        }
-      }
-      
-      const filters: any = { sourceIds };
+      const filters: any = {};
       
       if (req.query.search) {
         filters.search = String(req.query.search);
@@ -788,10 +765,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filters.daysBack = parseInt(String(req.query.daysBack), 10);
       }
       
-      const articles = await storage.getArticles(filters);
+      const articles = await storage.getSectionArticles(req.params.sectionId, filters);
       res.json(articles);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch articles for section" });
+    }
+  });
+
+  // Set custom article order for a section (admin-only)
+  app.put("/api/sections/:sectionId/article-order", async (req, res) => {
+    try {
+      // Admin authentication check
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const validatedData = setSectionArticleOrderSchema.parse(req.body);
+      const success = await storage.setSectionArticleOrder(
+        req.params.sectionId,
+        validatedData.articleOrders
+      );
+
+      if (!success) {
+        return res.status(500).json({ message: "Failed to set article order" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid article order data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to set article order" });
+    }
+  });
+
+  // Get custom article order for a section
+  app.get("/api/sections/:sectionId/article-order", async (req, res) => {
+    try {
+      const order = await storage.getSectionArticleOrder(req.params.sectionId);
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch article order" });
+    }
+  });
+
+  // Clear custom article order for a section (admin-only)
+  app.delete("/api/sections/:sectionId/article-order", async (req, res) => {
+    try {
+      // Admin authentication check
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const success = await storage.clearSectionArticleOrder(req.params.sectionId);
+
+      if (!success) {
+        return res.status(500).json({ message: "Failed to clear article order" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to clear article order" });
     }
   });
 

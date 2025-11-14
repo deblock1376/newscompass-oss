@@ -42,6 +42,13 @@ export interface IStorage {
   createSection(section: InsertSection): Promise<Section>;
   updateSection(id: string, updates: Partial<InsertSection>): Promise<Section | undefined>;
   deleteSection(id: string): Promise<boolean>;
+  getSectionArticles(sectionId: string, filters?: {
+    search?: string;
+    categories?: string[];
+    limit?: number;
+    offset?: number;
+    daysBack?: number;
+  }): Promise<Article[]>;
 
   // Source-Section associations
   assignSourceToSection(sourceId: string, sectionId: string): Promise<SourceSection>;
@@ -301,6 +308,129 @@ export class DatabaseStorage implements IStorage {
   async deleteSection(id: string): Promise<boolean> {
     const result = await db.delete(sections).where(eq(sections.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  async getSectionArticles(sectionId: string, filters?: {
+    search?: string;
+    categories?: string[];
+    limit?: number;
+    offset?: number;
+    daysBack?: number;
+  }): Promise<Article[]> {
+    // Get the current section
+    const currentSection = await this.getSection(sectionId);
+    if (!currentSection) {
+      return [];
+    }
+
+    // Get sources for this section
+    const sectionSources = await this.getSourcesBySection(sectionId);
+    let sourceIds = sectionSources.map(s => s.id);
+
+    // EXCLUSIVE RULE: If this is NOT the AJP section, exclude sources that are in AJP
+    if (currentSection.slug !== 'ajp') {
+      const allSections = await this.getSections();
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      
+      if (ajpSection) {
+        const ajpSources = await this.getSourcesBySection(ajpSection.id);
+        const ajpSourceIds = ajpSources.map(s => s.id);
+        sourceIds = sourceIds.filter(id => !ajpSourceIds.includes(id));
+      }
+    }
+
+    if (sourceIds.length === 0) {
+      return [];
+    }
+
+    // Check if custom ordering exists for this section
+    const customOrder = await this.getSectionArticleOrder(sectionId);
+
+    // Build base query conditions
+    const conditions = [];
+    const daysBack = filters?.daysBack || 7;
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - daysBack);
+    const cutoff = cutoffDate.toISOString();
+    
+    conditions.push(
+      sql`(${articles.publishedAt} >= ${cutoff} OR ${articles.scrapedAt} >= ${cutoff})`
+    );
+    conditions.push(inArray(articles.sourceId, sourceIds));
+
+    if (filters?.search) {
+      const searchLower = `%${filters.search.toLowerCase()}%`;
+      conditions.push(
+        or(
+          ilike(articles.title, searchLower),
+          ilike(articles.summary, searchLower)
+        )
+      );
+    }
+
+    if (filters?.categories && filters.categories.length > 0) {
+      conditions.push(
+        sql`${articles.categories} && ARRAY[${sql.join(filters.categories.map(c => sql`${c}`), sql`, `)}]::text[]`
+      );
+    }
+
+    // If custom ordering exists, join with section_article_order and order by displayOrder
+    if (customOrder.length > 0) {
+      const query = db
+        .select({
+          id: articles.id,
+          title: articles.title,
+          summary: articles.summary,
+          content: articles.content,
+          sourceId: articles.sourceId,
+          sourceUrl: articles.sourceUrl,
+          publishedAt: articles.publishedAt,
+          categories: articles.categories,
+          imageUrl: articles.imageUrl,
+          showImage: articles.showImage,
+          scrapedAt: articles.scrapedAt,
+          displayOrder: articles.displayOrder,
+        })
+        .from(articles)
+        .leftJoin(
+          sectionArticleOrder,
+          and(
+            eq(sectionArticleOrder.articleId, articles.id),
+            eq(sectionArticleOrder.sectionId, sectionId)
+          )
+        )
+        .where(and(...conditions))
+        .orderBy(
+          sql`CASE WHEN ${sectionArticleOrder.displayOrder} IS NOT NULL THEN 0 ELSE 1 END`,
+          sql`COALESCE(${sectionArticleOrder.displayOrder}, 9999999)`,
+          desc(articles.publishedAt)
+        );
+
+      if (filters?.limit) {
+        query.limit(filters.limit);
+      }
+      if (filters?.offset) {
+        query.offset(filters.offset);
+      }
+
+      return await query;
+    } else {
+      // No custom ordering, use default publishedAt ordering
+      let query = db
+        .select()
+        .from(articles)
+        .where(and(...conditions))
+        .orderBy(desc(articles.publishedAt), desc(articles.scrapedAt));
+
+      if (filters?.limit) {
+        query.limit(filters.limit);
+      }
+      if (filters?.offset) {
+        query.offset(filters.offset);
+      }
+
+      return await query;
+    }
   }
 
   // Source-Section associations
