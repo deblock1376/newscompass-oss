@@ -31,7 +31,7 @@ export default function AdminPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [isSectionFormOpen, setIsSectionFormOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<Section | null>(null);
-  const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "", hidden: false });
+  const [sectionFormData, setSectionFormData] = useState({ name: "", slug: "", description: "", hidden: false, showImages: false });
   const [managingSourcesForSection, setManagingSourcesForSection] = useState<Section | null>(null);
   const [selectedSourcesForSection, setSelectedSourcesForSection] = useState<string[]>([]);
   const [articleUrl, setArticleUrl] = useState("");
@@ -213,7 +213,7 @@ export default function AdminPage() {
 
   // Section mutations
   const createSectionMutation = useMutation({
-    mutationFn: async (data: { name: string; slug: string; description?: string; hidden?: boolean }) => {
+    mutationFn: async (data: { name: string; slug: string; description?: string; hidden?: boolean; showImages?: boolean }) => {
       const response = await apiRequest("POST", "/api/sections", data);
       return response.json();
     },
@@ -224,7 +224,7 @@ export default function AdminPage() {
         description: "Section created successfully",
       });
       setIsSectionFormOpen(false);
-      setSectionFormData({ name: "", slug: "", description: "", hidden: false });
+      setSectionFormData({ name: "", slug: "", description: "", hidden: false, showImages: false });
     },
     onError: () => {
       toast({
@@ -236,7 +236,7 @@ export default function AdminPage() {
   });
 
   const updateSectionMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; description?: string; hidden?: boolean } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; description?: string; hidden?: boolean; showImages?: boolean } }) => {
       const response = await apiRequest("PUT", `/api/sections/${id}`, data);
       return response.json();
     },
@@ -248,7 +248,7 @@ export default function AdminPage() {
       });
       setEditingSection(null);
       setIsSectionFormOpen(false);
-      setSectionFormData({ name: "", slug: "", description: "", hidden: false });
+      setSectionFormData({ name: "", slug: "", description: "", hidden: false, showImages: false });
     },
     onError: () => {
       toast({
@@ -889,7 +889,7 @@ export default function AdminPage() {
                   onClick={() => {
                     setIsSectionFormOpen(true);
                     setEditingSection(null);
-                    setSectionFormData({ name: "", slug: "", description: "", hidden: false });
+                    setSectionFormData({ name: "", slug: "", description: "", hidden: false, showImages: false });
                   }}
                   data-testid="button-add-section"
                 >
@@ -931,6 +931,7 @@ export default function AdminPage() {
                                   slug: section.slug,
                                   description: section.description || "",
                                   hidden: section.hidden || false,
+                                  showImages: section.showImages || false,
                                 });
                                 setIsSectionFormOpen(true);
                               }}
@@ -1233,6 +1234,18 @@ export default function AdminPage() {
                 Hidden section (won't appear in homepage navigation)
               </Label>
             </div>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="section-show-images"
+                checked={sectionFormData.showImages}
+                onCheckedChange={(checked) => setSectionFormData({ ...sectionFormData, showImages: checked as boolean })}
+                data-testid="checkbox-section-show-images"
+              />
+              <Label htmlFor="section-show-images" className="text-sm font-normal cursor-pointer">
+                Show article images on section page
+              </Label>
+            </div>
           </div>
           
           <DialogFooter>
@@ -1241,7 +1254,7 @@ export default function AdminPage() {
               onClick={() => {
                 setIsSectionFormOpen(false);
                 setEditingSection(null);
-                setSectionFormData({ name: "", slug: "", description: "", hidden: false });
+                setSectionFormData({ name: "", slug: "", description: "", hidden: false, showImages: false });
               }}
               data-testid="button-cancel-section"
             >
