@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type Section, type Article, type Source } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
 import ArticleGrid from "@/components/article-grid";
@@ -11,6 +12,7 @@ import { useState } from "react";
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>();
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [selectedSourceId, setSelectedSourceId] = useState<string>("all");
 
   const { data: sections } = useQuery<Section[]>({
     queryKey: ["/api/sections"],
@@ -28,8 +30,13 @@ export default function SectionPage() {
     enabled: !!section?.id,
   });
 
+  // Filter articles by selected source
+  const filteredArticles = selectedSourceId === "all" 
+    ? articles 
+    : articles.filter(article => article.sourceId === selectedSourceId);
+
   // Map articles to include showImage based on section setting
-  const articlesWithShowImage = articles.map(article => ({
+  const articlesWithShowImage = filteredArticles.map(article => ({
     ...article,
     showImage: section?.showImages || false,
   }));
@@ -79,19 +86,48 @@ export default function SectionPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
-        {!isLoading && (
+        {!isLoading && sources && sources.length > 0 && (
           <div className="mb-6">
-            <h2 className="text-lg font-semibold mb-3">Sources in this section</h2>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-semibold">Sources in this section</h2>
+              <div className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <Select
+                  value={selectedSourceId}
+                  onValueChange={setSelectedSourceId}
+                  disabled={sourcesLoading}
+                >
+                  <SelectTrigger className="w-48" data-testid="select-source-filter">
+                    <SelectValue placeholder="Filter by source" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" data-testid="source-option-all">
+                      All Sources ({sources.length})
+                    </SelectItem>
+                    {sources.map((source) => (
+                      <SelectItem 
+                        key={source.id} 
+                        value={source.id} 
+                        data-testid={`source-option-${source.id}`}
+                      >
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {sources && sources.length > 0 ? (
-                sources.map((source) => (
-                  <Badge key={source.id} variant="secondary" data-testid={`badge-source-${source.id}`}>
-                    {source.name}
-                  </Badge>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">No sources assigned to this section yet.</p>
-              )}
+              {sources.map((source) => (
+                <Badge 
+                  key={source.id} 
+                  variant={selectedSourceId === source.id ? "default" : "secondary"}
+                  className={selectedSourceId === source.id ? "bg-primary" : ""}
+                  data-testid={`badge-source-${source.id}`}
+                >
+                  {source.name}
+                </Badge>
+              ))}
             </div>
           </div>
         )}
