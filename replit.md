@@ -40,15 +40,26 @@ This is a full-stack article aggregation and news management application built w
   - Routes: GET `/api/admin/prompts`, PUT `/api/admin/prompts/:key` (both admin-only)
   - Fallback to hardcoded defaults if database unavailable (resilient design)
 
-- **Section Article Reordering** (COMPLETED - Nov 14, 2025): Admin capability to manually reorder articles within sections
-  - Drag-and-drop UI on section pages (admin-only)
+- **Section Article Reordering** (UPDATED - Nov 14, 2025): Admin capability to manually reorder articles within sections
+  - Dedicated "Article Order" tab in admin panel for centralized article management
+  - Section selector dropdown to choose which section to manage
+  - Drag-and-drop interface for reordering articles within selected section
+  - Save/Cancel functionality for transactional updates
   - Custom ordering stored in `section_article_order` junction table
   - Unique constraint on (sectionId, articleId) prevents duplicates
-  - Transactional updates ensure atomic state changes
   - Maximum 100 articles can be manually ordered per section
   - Falls back to publishedAt desc when no custom ordering exists
   - Routes: PUT/GET/DELETE `/api/sections/:sectionId/article-order` (admin-only)
+  - Public section pages simplified to display-only (no reordering controls)
   - Respects existing AJP exclusivity rules and filters
+
+- **Section Image Toggle** (COMPLETED - Nov 14, 2025): Per-section control over article image display
+  - Added `showImages` boolean field to sections schema (default: false)
+  - Toggle checkbox in section editing form within admin panel
+  - Section pages conditionally display article images based on setting
+  - Images display only when BOTH section.showImages is true AND article.imageUrl exists
+  - Allows fine-grained control over visual presentation per section
+  - Useful for sections where images are not relevant or desired
 
 - **Database Schema Update**: Migrated article categories from JSON to PostgreSQL text[] arrays for improved filtering with `&&` operator
 
