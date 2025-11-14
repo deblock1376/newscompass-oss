@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { type Section, type Article, type Source } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
+import ArticleGrid from "@/components/article-grid";
+import { useState } from "react";
 
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
 
   const { data: sections } = useQuery<Section[]>({
     queryKey: ["/api/sections"],
@@ -22,10 +23,16 @@ export default function SectionPage() {
     enabled: !!section?.id,
   });
 
-  const { data: articles, isLoading: articlesLoading } = useQuery<Article[]>({
+  const { data: articles = [], isLoading: articlesLoading } = useQuery<Article[]>({
     queryKey: [`/api/sections/${section?.id}/articles`],
     enabled: !!section?.id,
   });
+
+  // Map articles to include showImage based on section setting
+  const articlesWithShowImage = articles.map(article => ({
+    ...article,
+    showImage: section?.showImages || false,
+  }));
 
   if (!slug) {
     return <div className="min-h-screen bg-background flex items-center justify-center">Invalid section</div>;
@@ -72,91 +79,30 @@ export default function SectionPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : (
-          <>
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold mb-3">Sources in this section</h2>
-              <div className="flex flex-wrap gap-2">
-                {sources && sources.length > 0 ? (
-                  sources.map((source) => (
-                    <Badge key={source.id} variant="secondary" data-testid={`badge-source-${source.id}`}>
-                      {source.name}
-                    </Badge>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">No sources assigned to this section yet.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold mb-3">Articles</h2>
-              {!articles || articles.length === 0 ? (
-                <Card>
-                  <CardContent className="p-8 text-center text-muted-foreground">
-                    No articles found from sources in this section.
-                  </CardContent>
-                </Card>
+        {!isLoading && (
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold mb-3">Sources in this section</h2>
+            <div className="flex flex-wrap gap-2">
+              {sources && sources.length > 0 ? (
+                sources.map((source) => (
+                  <Badge key={source.id} variant="secondary" data-testid={`badge-source-${source.id}`}>
+                    {source.name}
+                  </Badge>
+                ))
               ) : (
-                <div className="grid gap-4">
-                  {articles.map((article) => (
-                    <Card key={article.id} data-testid={`article-card-${article.id}`}>
-                      <CardContent className="p-6">
-                        <div className="space-y-3">
-                          {section?.showImages && article.imageUrl && (
-                            <div className="mb-4">
-                              <img
-                                src={article.imageUrl}
-                                alt={article.title}
-                                className="w-full h-64 object-cover rounded-md"
-                                data-testid={`article-image-${article.id}`}
-                              />
-                            </div>
-                          )}
-                          <div>
-                            <h3 className="text-xl font-semibold mb-2 line-clamp-2">
-                              <a
-                                href={article.sourceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="hover:underline"
-                                data-testid={`link-article-${article.id}`}
-                              >
-                                {article.title}
-                              </a>
-                            </h3>
-                            {article.summary && (
-                              <p className="text-muted-foreground line-clamp-3">{article.summary}</p>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap gap-2 items-center text-sm text-muted-foreground">
-                            {article.publishedAt && (
-                              <span>{format(new Date(article.publishedAt), "MMM d, yyyy")}</span>
-                            )}
-                            {article.categories && article.categories.length > 0 && (
-                              <div className="flex gap-1">
-                                {article.categories.map((cat) => (
-                                  <Badge key={cat} variant="outline" className="text-xs">
-                                    {cat}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                <p className="text-sm text-muted-foreground">No sources assigned to this section yet.</p>
               )}
             </div>
-          </>
+          </div>
         )}
+
+        <ArticleGrid
+          articles={articlesWithShowImage}
+          isLoading={isLoading}
+          viewMode="grid"
+          onArticleSelect={setSelectedArticle}
+          data-testid="article-grid"
+        />
       </div>
     </div>
   );
