@@ -40,6 +40,16 @@ This is a full-stack article aggregation and news management application built w
   - Routes: GET `/api/admin/prompts`, PUT `/api/admin/prompts/:key` (both admin-only)
   - Fallback to hardcoded defaults if database unavailable (resilient design)
 
+- **Section Article Reordering** (COMPLETED - Nov 14, 2025): Admin capability to manually reorder articles within sections
+  - Drag-and-drop UI on section pages (admin-only)
+  - Custom ordering stored in `section_article_order` junction table
+  - Unique constraint on (sectionId, articleId) prevents duplicates
+  - Transactional updates ensure atomic state changes
+  - Maximum 100 articles can be manually ordered per section
+  - Falls back to publishedAt desc when no custom ordering exists
+  - Routes: PUT/GET/DELETE `/api/sections/:sectionId/article-order` (admin-only)
+  - Respects existing AJP exclusivity rules and filters
+
 - **Database Schema Update**: Migrated article categories from JSON to PostgreSQL text[] arrays for improved filtering with `&&` operator
 
 # User Preferences
