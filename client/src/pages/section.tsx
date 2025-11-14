@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { ArrowLeft, Filter } from "lucide-react";
+import { ArrowLeft, Filter, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -86,6 +86,19 @@ export default function SectionPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
+        {/* Collaborate Button */}
+        <div className="mb-6">
+          <Link href="/collaborate">
+            <Button
+              className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-6 py-3 shadow-md"
+              data-testid="button-collaborate"
+            >
+              <Users className="h-5 w-5 mr-2" />
+              Find Collaboration Opportunities
+            </Button>
+          </Link>
+        </div>
+
         {!isLoading && sources && sources.length > 0 && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
