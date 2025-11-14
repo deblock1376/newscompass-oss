@@ -212,10 +212,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getArticlesOrderedByDisplay(): Promise<Article[]> {
-    return await db
+    // Get all articles first
+    const allArticles = await db
       .select()
       .from(articles)
       .orderBy(asc(articles.displayOrder), desc(articles.publishedAt));
+    
+    // Find the AJP section
+    const allSections = await this.getSections();
+    const ajpSection = allSections.find(s => s.slug === 'ajp');
+    
+    if (!ajpSection) {
+      // No AJP section exists, return all articles
+      return allArticles;
+    }
+    
+    // Get sources assigned to the AJP section
+    const ajpSources = await this.getSourcesBySection(ajpSection.id);
+    const ajpSourceIds = new Set(ajpSources.map(s => s.id));
+    
+    // Filter out articles from AJP sources
+    return allArticles.filter(article => {
+      if (!article.sourceId) return true; // Keep articles without a source
+      return !ajpSourceIds.has(article.sourceId);
+    });
   }
 
   async updateArticleImageVisibility(articleId: string, showImage: boolean): Promise<boolean> {
@@ -474,6 +494,7 @@ export class DatabaseStorage implements IStorage {
         slug: sections.slug,
         description: sections.description,
         hidden: sections.hidden,
+        showImages: sections.showImages,
         createdAt: sections.createdAt,
       })
       .from(sourceSections)

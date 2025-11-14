@@ -11,7 +11,7 @@ This is a full-stack article aggregation and news management application built w
   - Section navigation dropdown on homepage
   - Database tables: `sections` and `source_sections` junction table
 
-- **Isolated Sections & Source Filtering** (UPDATED - Nov 13, 2025): Enhanced section management with exclusive AJP assignment
+- **Isolated Sections & Source Filtering** (UPDATED - Nov 14, 2025): Enhanced section management with exclusive AJP assignment
   - Hidden sections (e.g., AJP) accessible via direct URL but excluded from main navigation
   - Source-to-section assignment via checkboxes in source creation/editing forms
   - **AJP Exclusive Source Assignment**: Sources assigned to AJP section are completely isolated
@@ -19,6 +19,10 @@ This is a full-stack article aggregation and news management application built w
     - Cannot assign sources to both AJP and other sections simultaneously
     - UI enforces mutual exclusion with visual indicators and disabled checkboxes
     - Backend filtering excludes AJP sources from homepage and all other sections
+    - **Admin Panel Filtering**: AJP articles are excluded from the "Articles" tab in admin panel
+      - Articles from AJP sources DO NOT appear in the main Articles management tab
+      - They remain accessible in the "Article Order" tab when AJP section is selected
+      - This keeps the Articles tab focused on non-AJP content for easier management
   - Smart homepage filtering: excludes inactive sources and sources only in hidden sections
   - Backward compatibility: unassigned sources continue to appear on homepage
   - Non-AJP sources can belong to multiple sections and appear on homepage if in at least one non-hidden section
