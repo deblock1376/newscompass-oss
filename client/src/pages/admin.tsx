@@ -37,6 +37,9 @@ export default function AdminPage() {
   const [articleUrl, setArticleUrl] = useState("");
   const [selectedSourceForUrl, setSelectedSourceForUrl] = useState<string>("");
   const [editedPrompts, setEditedPrompts] = useState<Record<string, string>>({});
+  const [selectedSectionForOrdering, setSelectedSectionForOrdering] = useState<string>("");
+  const [isReorderingArticles, setIsReorderingArticles] = useState(false);
+  const [orderedSectionArticles, setOrderedSectionArticles] = useState<Article[]>([]);
   const { toast } = useToast();
 
   // Available categories
@@ -81,6 +84,18 @@ export default function AdminPage() {
     queryKey: ["/api/admin/prompts"],
     enabled: isAuthenticated,
   });
+
+  const { data: sectionArticles, isLoading: sectionArticlesLoading } = useQuery<Article[]>({
+    queryKey: [`/api/sections/${selectedSectionForOrdering}/articles`],
+    enabled: isAuthenticated && !!selectedSectionForOrdering,
+  });
+
+  // Update ordered articles when section articles change
+  useEffect(() => {
+    if (sectionArticles) {
+      setOrderedSectionArticles(sectionArticles);
+    }
+  }, [sectionArticles]);
 
   const authMutation = useMutation({
     mutationFn: async (password: string) => {
@@ -373,6 +388,28 @@ export default function AdminPage() {
     },
   });
 
+  const saveSectionArticleOrderMutation = useMutation({
+    mutationFn: async (articleOrders: Array<{ articleId: string; displayOrder: number }>) => {
+      if (!selectedSectionForOrdering) throw new Error("No section selected");
+      return apiRequest("PUT", `/api/sections/${selectedSectionForOrdering}/article-order`, { articleOrders });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/sections/${selectedSectionForOrdering}/articles`] });
+      toast({
+        title: "Success",
+        description: "Article order saved successfully",
+      });
+      setIsReorderingArticles(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save article order",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     authMutation.mutate(password);
@@ -434,6 +471,31 @@ export default function AdminPage() {
     }));
 
     reorderMutation.mutate(articleOrders);
+  };
+
+  const handleSectionArticleDragEnd = (result: any) => {
+    if (!result.destination) return;
+
+    const items = Array.from(orderedSectionArticles);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    setOrderedSectionArticles(items);
+  };
+
+  const handleSaveSectionArticleOrder = () => {
+    const articleOrders = orderedSectionArticles.map((article, index) => ({
+      articleId: article.id,
+      displayOrder: index,
+    }));
+    saveSectionArticleOrderMutation.mutate(articleOrders);
+  };
+
+  const handleCancelSectionArticleReorder = () => {
+    setIsReorderingArticles(false);
+    if (sectionArticles) {
+      setOrderedSectionArticles(sectionArticles);
+    }
   };
 
   if (!isAuthenticated) {
@@ -502,10 +564,11 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 max-w-3xl">
+            <TabsList className="grid w-full grid-cols-5 max-w-4xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
               <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
+              <TabsTrigger value="article-order" data-testid="tab-article-order">Article Order</TabsTrigger>
               <TabsTrigger value="prompts" data-testid="tab-prompts">
                 <Sparkles className="h-4 w-4 mr-1.5" />
                 AI Prompts
@@ -979,6 +1042,160 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="article-order" className="mt-0">
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-semibold mb-2">Manage Section Article Order</h2>
+                <p className="text-sm text-muted-foreground">
+                  Select a section to customize the order of articles displayed on that section page.
+                </p>
+              </div>
+
+              <div>
+                <Label htmlFor="section-selector">Select Section</Label>
+                <select
+                  id="section-selector"
+                  value={selectedSectionForOrdering}
+                  onChange={(e) => {
+                    setSelectedSectionForOrdering(e.target.value);
+                    setIsReorderingArticles(false);
+                  }}
+                  className="w-full mt-1 px-3 py-2 bg-background border border-input rounded-md"
+                  data-testid="select-section-for-ordering"
+                >
+                  <option value="">-- Select a section --</option>
+                  {sections?.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.name} {section.hidden ? "(Hidden)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedSectionForOrdering && (
+                <>
+                  {sectionArticlesLoading ? (
+                    <div className="text-center py-8">Loading articles...</div>
+                  ) : !orderedSectionArticles || orderedSectionArticles.length === 0 ? (
+                    <Card>
+                      <CardContent className="p-8 text-center text-muted-foreground">
+                        No articles found in this section.
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-muted-foreground">
+                          {orderedSectionArticles.length} article{orderedSectionArticles.length !== 1 ? 's' : ''} in this section
+                        </p>
+                        {!isReorderingArticles ? (
+                          <Button
+                            onClick={() => setIsReorderingArticles(true)}
+                            data-testid="button-start-reordering"
+                          >
+                            <GripVertical className="h-4 w-4 mr-2" />
+                            Reorder Articles
+                          </Button>
+                        ) : (
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              onClick={handleCancelSectionArticleReorder}
+                              disabled={saveSectionArticleOrderMutation.isPending}
+                              data-testid="button-cancel-reordering"
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={handleSaveSectionArticleOrder}
+                              disabled={saveSectionArticleOrderMutation.isPending}
+                              data-testid="button-save-reordering"
+                            >
+                              {saveSectionArticleOrderMutation.isPending ? "Saving..." : "Save Order"}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      {isReorderingArticles ? (
+                        <DragDropContext onDragEnd={handleSectionArticleDragEnd}>
+                          <Droppable droppableId="section-articles">
+                            {(provided) => (
+                              <div
+                                {...provided.droppableProps}
+                                ref={provided.innerRef}
+                                className="space-y-2"
+                              >
+                                {orderedSectionArticles.map((article, index) => (
+                                  <Draggable key={article.id} draggableId={article.id} index={index}>
+                                    {(provided, snapshot) => (
+                                      <Card
+                                        ref={provided.innerRef}
+                                        {...provided.draggableProps}
+                                        data-testid={`draggable-article-${article.id}`}
+                                        className={snapshot.isDragging ? "shadow-lg" : ""}
+                                      >
+                                        <CardContent className="p-4">
+                                          <div className="flex gap-3 items-start">
+                                            <div
+                                              {...provided.dragHandleProps}
+                                              className="flex items-center cursor-grab active:cursor-grabbing"
+                                            >
+                                              <GripVertical className="h-5 w-5 text-muted-foreground" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                              <h3 className="font-medium text-sm line-clamp-2">
+                                                {article.title}
+                                              </h3>
+                                              {article.publishedAt && (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                  {format(new Date(article.publishedAt), "MMM d, yyyy")}
+                                                </p>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </CardContent>
+                                      </Card>
+                                    )}
+                                  </Draggable>
+                                ))}
+                                {provided.placeholder}
+                              </div>
+                            )}
+                          </Droppable>
+                        </DragDropContext>
+                      ) : (
+                        <div className="space-y-2">
+                          {orderedSectionArticles.map((article, index) => (
+                            <Card key={article.id} data-testid={`article-item-${article.id}`}>
+                              <CardContent className="p-4">
+                                <div className="flex gap-3 items-start">
+                                  <span className="text-sm text-muted-foreground font-medium">
+                                    {index + 1}.
+                                  </span>
+                                  <div className="flex-1 min-w-0">
+                                    <h3 className="font-medium text-sm line-clamp-2">
+                                      {article.title}
+                                    </h3>
+                                    {article.publishedAt && (
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {format(new Date(article.publishedAt), "MMM d, yyyy")}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="prompts" className="mt-0">
