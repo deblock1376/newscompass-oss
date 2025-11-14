@@ -40,6 +40,7 @@ export default function AdminPage() {
   const [selectedSectionForOrdering, setSelectedSectionForOrdering] = useState<string>("");
   const [isReorderingArticles, setIsReorderingArticles] = useState(false);
   const [orderedSectionArticles, setOrderedSectionArticles] = useState<Article[]>([]);
+  const [showImagePreviews, setShowImagePreviews] = useState(false);
   const { toast } = useToast();
 
   // Available categories
@@ -1086,10 +1087,23 @@ export default function AdminPage() {
                     </Card>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm text-muted-foreground">
-                          {orderedSectionArticles.length} article{orderedSectionArticles.length !== 1 ? 's' : ''} in this section
-                        </p>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-4">
+                          <p className="text-sm text-muted-foreground">
+                            {orderedSectionArticles.length} article{orderedSectionArticles.length !== 1 ? 's' : ''} in this section
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              id="show-image-previews"
+                              checked={showImagePreviews}
+                              onCheckedChange={setShowImagePreviews}
+                              data-testid="switch-image-previews"
+                            />
+                            <Label htmlFor="show-image-previews" className="text-sm cursor-pointer">
+                              Show image previews
+                            </Label>
+                          </div>
+                        </div>
                         {!isReorderingArticles ? (
                           <Button
                             onClick={() => setIsReorderingArticles(true)}
@@ -1145,6 +1159,16 @@ export default function AdminPage() {
                                             >
                                               <GripVertical className="h-5 w-5 text-muted-foreground" />
                                             </div>
+                                            {showImagePreviews && article.imageUrl && (
+                                              <div className="flex-shrink-0">
+                                                <img
+                                                  src={article.imageUrl}
+                                                  alt={article.title}
+                                                  className="w-24 h-16 object-cover rounded"
+                                                  data-testid={`article-image-${article.id}`}
+                                                />
+                                              </div>
+                                            )}
                                             <div className="flex-1 min-w-0">
                                               <h3 className="font-medium text-sm line-clamp-2">
                                                 {article.title}
@@ -1175,6 +1199,16 @@ export default function AdminPage() {
                                   <span className="text-sm text-muted-foreground font-medium">
                                     {index + 1}.
                                   </span>
+                                  {showImagePreviews && article.imageUrl && (
+                                    <div className="flex-shrink-0">
+                                      <img
+                                        src={article.imageUrl}
+                                        alt={article.title}
+                                        className="w-24 h-16 object-cover rounded"
+                                        data-testid={`article-image-${article.id}`}
+                                      />
+                                    </div>
+                                  )}
                                   <div className="flex-1 min-w-0">
                                     <h3 className="font-medium text-sm line-clamp-2">
                                       {article.title}
