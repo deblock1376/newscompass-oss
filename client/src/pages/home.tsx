@@ -44,8 +44,20 @@ export default function Home() {
     queryKey: ["/api/sections"],
   });
   
-  // Filter to only show active sources in dropdown
-  const activeSources = allSources.filter(source => source.isActive === "true").sort((a, b) => a.name.localeCompare(b.name));
+  // Find AJP section
+  const ajpSection = sections.find(s => s.slug === 'ajp');
+  
+  // Fetch AJP sources to exclude them from homepage
+  const { data: ajpSources = [] } = useQuery<any[]>({
+    queryKey: [`/api/sections/${ajpSection?.id}/sources`],
+    enabled: !!ajpSection?.id,
+  });
+  
+  // Filter to only show active sources in dropdown, excluding AJP sources
+  const ajpSourceIds = new Set(ajpSources.map(s => s.id));
+  const activeSources = allSources
+    .filter(source => source.isActive === "true" && !ajpSourceIds.has(source.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
   
   // Reset selected source if it's no longer active or doesn't exist
   useEffect(() => {
