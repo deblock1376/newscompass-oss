@@ -50,7 +50,8 @@ export default function AdminPage() {
     "Energy",
     "Water",
     "Public Lands",
-    "Environment"
+    "Environment",
+    "Wildlife"
   ];
 
   // Check if already authenticated on page load

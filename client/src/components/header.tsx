@@ -108,6 +108,12 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                     Environment
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/category/wildlife" className="w-full cursor-pointer" data-testid="link-category-wildlife">
+                    <span className="mr-2">🦁</span>
+                    Wildlife
+                  </Link>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
