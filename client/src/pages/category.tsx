@@ -55,6 +55,12 @@ const CATEGORY_META: Record<string, { title: string; description: string; emoji:
     filterValue: "Public Lands",
     description: "Public lands management, conservation, access issues, and environmental protection from independent newsrooms."
   },
+  "wildlife": {
+    title: "Wildlife",
+    emoji: "🦁",
+    filterValue: "Wildlife",
+    description: "Wildlife conservation, endangered species protection, and animal extinction prevention coverage from nonprofit investigative journalism."
+  },
 };
 
 export default function Category() {
