@@ -23,7 +23,7 @@ const CATEGORY_META: Record<string, { title: string; description: string; emoji:
     title: "Data Centers",
     emoji: "🖥️",
     filterValue: "Data Centers",
-    description: "Environmental journalism coverage of data center development, energy consumption, water usage, and community impact from nonprofit newsrooms."
+    description: "Environmental journalism coverage of data center development, energy consumption, water usage, and community impact from nonprofit newsrooms. Investigative reporting on AI infrastructure, cloud computing environmental costs, and data center regulations."
   },
   "climate": {
     title: "Climate",
@@ -59,7 +59,7 @@ const CATEGORY_META: Record<string, { title: string; description: string; emoji:
     title: "Wildlife",
     emoji: "🦁",
     filterValue: "Wildlife",
-    description: "Wildlife conservation, endangered species protection, and animal extinction prevention coverage from nonprofit investigative journalism."
+    description: "Wildlife conservation, endangered species protection, and animal extinction prevention coverage from nonprofit investigative journalism. In-depth reporting on biodiversity loss, habitat destruction, wildlife trafficking, and conservation policy."
   },
 };
 
@@ -168,6 +168,11 @@ export default function Category() {
                   🌍 Environment
                 </Button>
               </Link>
+              <Link href="/category/wildlife">
+                <Button variant="outline" className="w-full" data-testid="link-category-wildlife-alt">
+                  🦁 Wildlife
+                </Button>
+              </Link>
             </div>
           </div>
 
@@ -226,14 +231,27 @@ export default function Category() {
 
   const pageTitle = `${categoryInfo.title} News | Environmental Journalism`;
   const pageDescription = categoryInfo.description;
+  const pageUrl = `https://newscompass.media/category/${categorySlug}`;
+  const keywords = `${categoryInfo.title}, environmental journalism, nonprofit news, investigative reporting, climate news, conservation`;
 
   return (
     <div className="min-h-screen bg-background eco-bg" data-testid="category-page">
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
+        <meta name="keywords" content={keywords} />
+        <link rel="canonical" href={pageUrl} />
+        
+        {/* Open Graph / Facebook */}
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={pageUrl} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
+        <meta property="og:site_name" content="News Compass" />
+        
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content={pageUrl} />
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={pageDescription} />
       </Helmet>
