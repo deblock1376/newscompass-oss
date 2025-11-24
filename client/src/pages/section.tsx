@@ -26,8 +26,13 @@ export default function SectionPage() {
   });
 
   const { data: articles = [], isLoading: articlesLoading } = useQuery<Article[]>({
-    queryKey: [`/api/sections/${section?.id}/articles`],
+    queryKey: [`/api/sections/${section?.id}/articles`, { daysBack: 90 }],
     enabled: !!section?.id,
+    queryFn: async () => {
+      const response = await fetch(`/api/sections/${section?.id}/articles?daysBack=90`);
+      if (!response.ok) throw new Error('Failed to fetch articles');
+      return response.json();
+    },
   });
 
   // Filter articles by selected source
