@@ -566,15 +566,11 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-5 max-w-4xl">
+            <TabsList className="grid w-full grid-cols-4 max-w-4xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
               <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
               <TabsTrigger value="article-order" data-testid="tab-article-order">Article Order</TabsTrigger>
-              <TabsTrigger value="prompts" data-testid="tab-prompts">
-                <Sparkles className="h-4 w-4 mr-1.5" />
-                AI Prompts
-              </TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -583,57 +579,6 @@ export default function AdminPage() {
       <div className="max-w-6xl mx-auto p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="articles" className="mt-0">
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg">Import Article from URL</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Input
-                  placeholder="Paste article URL here..."
-                  value={articleUrl}
-                  onChange={(e) => setArticleUrl(e.target.value)}
-                  className="flex-1"
-                  data-testid="input-article-url"
-                />
-                <div className="flex gap-2">
-                  <select
-                    value={selectedSourceForUrl}
-                    onChange={(e) => setSelectedSourceForUrl(e.target.value)}
-                    className="px-3 py-2 border border-border rounded-md bg-background text-foreground text-sm"
-                    data-testid="select-source-for-url"
-                  >
-                    <option value="">No source (optional)</option>
-                    {sources?.map((source) => (
-                      <option key={source.id} value={source.id}>
-                        {source.name}
-                      </option>
-                    ))}
-                  </select>
-                  <Button
-                    onClick={() => {
-                      if (articleUrl.trim()) {
-                        importUrlMutation.mutate({
-                          url: articleUrl.trim(),
-                          sourceId: selectedSourceForUrl || undefined,
-                        });
-                      }
-                    }}
-                    disabled={!articleUrl.trim() || importUrlMutation.isPending}
-                    data-testid="button-import-url"
-                  >
-                    {importUrlMutation.isPending ? "Importing..." : "Import"}
-                  </Button>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Import a single article by pasting its URL. AI will automatically extract content, categorize it, and add it to your newsroom.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
         <div className="mb-6">
           <h2 className="text-lg font-semibold mb-2">Reorder Articles</h2>
           <p className="text-sm text-muted-foreground">
@@ -1229,128 +1174,6 @@ export default function AdminPage() {
                     </>
                   )}
                 </>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="prompts" className="mt-0">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold">AI Prompts Management</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Customize the AI prompts used for article curation and categorization. Changes take effect immediately.
-                  </p>
-                </div>
-              </div>
-
-              {promptsLoading ? (
-                <div className="text-center py-8">Loading prompts...</div>
-              ) : (
-                <div className="space-y-6">
-                  {aiPrompts?.map((prompt) => {
-                    const currentValue = editedPrompts[prompt.promptKey] ?? prompt.promptText;
-                    const isEdited = editedPrompts[prompt.promptKey] !== undefined;
-                    const isDefault = currentValue === DEFAULT_AI_PROMPTS[prompt.promptKey]?.text;
-
-                    return (
-                      <Card key={prompt.promptKey} data-testid={`card-prompt-${prompt.promptKey}`}>
-                        <CardHeader>
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <CardTitle className="text-base capitalize flex items-center gap-2">
-                                {prompt.promptKey} Prompt
-                                {!isDefault && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    Modified
-                                  </Badge>
-                                )}
-                              </CardTitle>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {prompt.description}
-                              </p>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <Label htmlFor={`prompt-${prompt.promptKey}`} className="text-sm font-medium">
-                                Prompt Text
-                              </Label>
-                              <span className="text-xs text-muted-foreground">
-                                {currentValue.length} characters
-                              </span>
-                            </div>
-                            <Textarea
-                              id={`prompt-${prompt.promptKey}`}
-                              value={currentValue}
-                              onChange={(e) => {
-                                setEditedPrompts({
-                                  ...editedPrompts,
-                                  [prompt.promptKey]: e.target.value
-                                });
-                              }}
-                              className="min-h-[300px] font-mono text-sm"
-                              placeholder="Enter AI prompt..."
-                              data-testid={`textarea-prompt-${prompt.promptKey}`}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              {prompt.promptKey === 'curation' && 
-                                'Use {{ARTICLES_JSON}} as placeholder for article data.'}
-                              {prompt.promptKey === 'categorization' && 
-                                'Use {{TITLE}} and {{CONTENT}} as placeholders for article data.'}
-                            </p>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <Button
-                              onClick={() => {
-                                updatePromptMutation.mutate({
-                                  key: prompt.promptKey,
-                                  promptText: currentValue
-                                });
-                              }}
-                              disabled={!isEdited || updatePromptMutation.isPending}
-                              data-testid={`button-save-prompt-${prompt.promptKey}`}
-                            >
-                              {updatePromptMutation.isPending ? 'Saving...' : 'Save Changes'}
-                            </Button>
-                            
-                            {isEdited && (
-                              <Button
-                                variant="outline"
-                                onClick={() => {
-                                  const newEdited = { ...editedPrompts };
-                                  delete newEdited[prompt.promptKey];
-                                  setEditedPrompts(newEdited);
-                                }}
-                                data-testid={`button-cancel-prompt-${prompt.promptKey}`}
-                              >
-                                Cancel
-                              </Button>
-                            )}
-
-                            {!isDefault && (
-                              <Button
-                                variant="outline"
-                                onClick={() => {
-                                  setEditedPrompts({
-                                    ...editedPrompts,
-                                    [prompt.promptKey]: DEFAULT_AI_PROMPTS[prompt.promptKey].text
-                                  });
-                                }}
-                                data-testid={`button-reset-prompt-${prompt.promptKey}`}
-                              >
-                                Reset to Default
-                              </Button>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
               )}
             </div>
           </TabsContent>
