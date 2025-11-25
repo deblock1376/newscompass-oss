@@ -265,3 +265,76 @@ export async function categorizeArticle(
     return ["Environment"];
   }
 }
+
+export interface NewsletterResponse {
+  newsletter: string;
+  subject: string;
+  previewText: string;
+}
+
+/**
+ * Generates a NewsCompass newsletter from main feed articles
+ */
+export async function generateNewsletter(articles: Array<{
+  id: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  publishedAt: Date;
+  sourceName: string;
+  sourceUrl?: string;
+  categories: string[];
+}>): Promise<NewsletterResponse> {
+  if (articles.length === 0) {
+    return {
+      newsletter: "No articles available for newsletter generation.",
+      subject: "NewsCompass Weekly",
+      previewText: "This week in environmental news"
+    };
+  }
+
+  const articlesForAnalysis = articles.map(article => ({
+    title: article.title,
+    summary: article.summary ? article.summary.substring(0, 300) : '',
+    source: article.sourceName,
+    sourceUrl: article.sourceUrl || '',
+    publishedAt: article.publishedAt.toISOString(),
+    categories: article.categories
+  }));
+
+  // Fetch prompt from database with fallback to default
+  const promptTemplate = await storage.getPrompt('newsletter');
+  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 3000,
+      messages: [
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      system: "You are the editor of NewsCompass, crafting an engaging weekly newsletter about environmental journalism. Write in a warm, accessible tone. Always respond with valid JSON."
+    });
+
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
+
+    return {
+      newsletter: typeof result.newsletter === 'string' ? result.newsletter : 'Newsletter generation failed.',
+      subject: typeof result.subject === 'string' ? result.subject : 'NewsCompass Weekly',
+      previewText: typeof result.previewText === 'string' ? result.previewText : 'This week in environmental news'
+    };
+
+  } catch (error) {
+    console.error('Error generating newsletter with Anthropic:', error);
+    
+    return {
+      newsletter: 'Newsletter generation unavailable at this time. Please try again later.',
+      subject: 'NewsCompass Weekly',
+      previewText: 'This week in environmental news'
+    };
+  }
+}

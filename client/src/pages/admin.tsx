@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { formatDistanceToNow, format } from "date-fns";
@@ -42,6 +42,9 @@ export default function AdminPage() {
   const [isReorderingArticles, setIsReorderingArticles] = useState(false);
   const [orderedSectionArticles, setOrderedSectionArticles] = useState<Article[]>([]);
   const [showImagePreviews, setShowImagePreviews] = useState(false);
+  const [isNewsletterOpen, setIsNewsletterOpen] = useState(false);
+  const [newsletterContent, setNewsletterContent] = useState<{ newsletter: string; subject: string; previewText: string } | null>(null);
+  const [copiedNewsletter, setCopiedNewsletter] = useState(false);
   const { toast } = useToast();
 
   // Available categories
@@ -180,6 +183,40 @@ export default function AdminPage() {
       });
     },
   });
+
+  const newsletterMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/newsletter");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setNewsletterContent(data);
+      setIsNewsletterOpen(true);
+      toast({
+        title: "Newsletter Generated",
+        description: "Your newsletter is ready to copy",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to generate newsletter",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const copyNewsletter = async () => {
+    if (newsletterContent) {
+      await navigator.clipboard.writeText(newsletterContent.newsletter);
+      setCopiedNewsletter(true);
+      setTimeout(() => setCopiedNewsletter(false), 2000);
+      toast({
+        title: "Copied!",
+        description: "Newsletter copied to clipboard",
+      });
+    }
+  };
 
   const deleteSourceMutation = useMutation({
     mutationFn: async (sourceId: string) => {
@@ -553,6 +590,16 @@ export default function AdminPage() {
               >
                 <RefreshCcw className={`h-4 w-4 mr-2 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
                 {scrapeMutation.isPending ? "Gathering..." : "Gather"}
+              </Button>
+              <Button
+                variant="outline"
+                className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700"
+                onClick={() => newsletterMutation.mutate()}
+                disabled={newsletterMutation.isPending}
+                data-testid="button-newsletter"
+              >
+                <Mail className={`h-4 w-4 mr-2 ${newsletterMutation.isPending ? 'animate-pulse' : ''}`} />
+                {newsletterMutation.isPending ? "Generating..." : "Newsletter"}
               </Button>
               <Button
                 variant="outline"
@@ -1054,17 +1101,40 @@ export default function AdminPage() {
               ) : (
                 <div className="space-y-4">
                   {aiPrompts?.map((prompt) => {
-                    const edited = editedPrompts[prompt.key] !== undefined;
-                    const currentText = edited ? editedPrompts[prompt.key] : prompt.promptText;
+                    const edited = editedPrompts[prompt.promptKey] !== undefined;
+                    const currentText = edited ? editedPrompts[prompt.promptKey] : prompt.promptText;
                     const characterCount = currentText.length;
                     
+                    // Get display name for prompt
+                    const getPromptDisplayName = (key: string) => {
+                      switch (key) {
+                        case 'curation': return 'Article Curation';
+                        case 'categorization': return 'Article Categorization';
+                        case 'collaboration': return 'Collaboration Analysis';
+                        case 'category_summary': return 'Category Summary';
+                        case 'newsletter': return 'Newsletter Generator';
+                        default: return key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                      }
+                    };
+                    
+                    const getPromptDescription = (key: string) => {
+                      switch (key) {
+                        case 'curation': return 'Used for editorial analysis and article scoring';
+                        case 'categorization': return 'Used for automatic article categorization';
+                        case 'collaboration': return 'Used for identifying newsroom partnership opportunities';
+                        case 'category_summary': return 'Used for generating summaries on category pages';
+                        case 'newsletter': return 'Used for generating the weekly NewsCompass newsletter';
+                        default: return prompt.description || 'AI prompt configuration';
+                      }
+                    };
+                    
                     return (
-                      <Card key={prompt.key}>
+                      <Card key={prompt.promptKey}>
                         <CardHeader>
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <CardTitle className="text-base capitalize flex items-center gap-2">
-                                {prompt.key === 'curation' ? 'Article Curation' : 'Article Categorization'}
+                                {getPromptDisplayName(prompt.promptKey)}
                                 {edited && (
                                   <Badge variant="secondary" className="ml-2">
                                     <Sparkles className="h-3 w-3 mr-1" />
@@ -1073,9 +1143,7 @@ export default function AdminPage() {
                                 )}
                               </CardTitle>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {prompt.key === 'curation' 
-                                  ? 'Used for editorial analysis and article scoring'
-                                  : 'Used for automatic article categorization'}
+                                {getPromptDescription(prompt.promptKey)}
                               </p>
                             </div>
                           </div>
@@ -1086,12 +1154,12 @@ export default function AdminPage() {
                             onChange={(e) => {
                               setEditedPrompts(prev => ({
                                 ...prev,
-                                [prompt.key]: e.target.value
+                                [prompt.promptKey]: e.target.value
                               }));
                             }}
                             className="min-h-32 font-mono text-xs"
                             placeholder="Enter prompt text..."
-                            data-testid={`textarea-prompt-${prompt.key}`}
+                            data-testid={`textarea-prompt-${prompt.promptKey}`}
                           />
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span>{characterCount} characters</span>
@@ -1103,11 +1171,11 @@ export default function AdminPage() {
                                   onClick={() => {
                                     setEditedPrompts(prev => {
                                       const newEdited = { ...prev };
-                                      delete newEdited[prompt.key];
+                                      delete newEdited[prompt.promptKey];
                                       return newEdited;
                                     });
                                   }}
-                                  data-testid={`button-cancel-prompt-${prompt.key}`}
+                                  data-testid={`button-cancel-prompt-${prompt.promptKey}`}
                                 >
                                   Cancel
                                 </Button>
@@ -1115,12 +1183,12 @@ export default function AdminPage() {
                                   size="sm"
                                   onClick={() => {
                                     updatePromptMutation.mutate({
-                                      key: prompt.key,
-                                      promptText: editedPrompts[prompt.key]
+                                      key: prompt.promptKey,
+                                      promptText: editedPrompts[prompt.promptKey]
                                     });
                                   }}
                                   disabled={updatePromptMutation.isPending}
-                                  data-testid={`button-save-prompt-${prompt.key}`}
+                                  data-testid={`button-save-prompt-${prompt.promptKey}`}
                                 >
                                   {updatePromptMutation.isPending ? 'Saving...' : 'Save'}
                                 </Button>
@@ -1573,6 +1641,63 @@ export default function AdminPage() {
               data-testid="button-save-source-assignment"
             >
               {(assignSourceMutation.isPending || removeSourceMutation.isPending) ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Newsletter Modal */}
+      <Dialog open={isNewsletterOpen} onOpenChange={setIsNewsletterOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Generated Newsletter
+            </DialogTitle>
+            <DialogDescription>
+              {newsletterContent && (
+                <div className="mt-2 space-y-1">
+                  <p><strong>Subject:</strong> {newsletterContent.subject}</p>
+                  <p><strong>Preview:</strong> {newsletterContent.previewText}</p>
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="flex-1 max-h-[60vh] mt-4">
+            <div className="pr-4">
+              {newsletterContent && (
+                <pre className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-lg">
+                  {newsletterContent.newsletter}
+                </pre>
+              )}
+            </div>
+          </ScrollArea>
+          
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsNewsletterOpen(false)}
+              data-testid="button-close-newsletter"
+            >
+              Close
+            </Button>
+            <Button
+              onClick={copyNewsletter}
+              className="bg-blue-600 hover:bg-blue-700"
+              data-testid="button-copy-newsletter"
+            >
+              {copiedNewsletter ? (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy Newsletter
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

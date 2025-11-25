@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles, analyzeCollaboration } from "./services/openai";
+import { curateArticles, analyzeCollaboration, generateNewsletter } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -654,6 +654,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: error.message });
       }
       res.status(500).json({ message: "Failed to update prompt" });
+    }
+  });
+
+  // Newsletter generation route (admin-only)
+  app.post("/api/admin/newsletter", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    console.log('Newsletter generation endpoint hit');
+    try {
+      // Filter out sources from hidden sections (like AJP) - only use main feed sources
+      const allSources = await storage.getSources();
+      const allSections = await storage.getSections();
+      
+      // Get IDs of hidden sections and specifically the AJP section
+      const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      const ajpSectionId = ajpSection?.id;
+      
+      const allowedSourceIds: string[] = [];
+      
+      for (const source of allSources) {
+        // Exclude inactive sources
+        if (source.isActive === "false") {
+          continue;
+        }
+        
+        // Get sections this source is assigned to
+        const sourceSections = await storage.getSectionsBySource(source.id);
+        
+        // EXCLUSIVE RULE: Exclude sources assigned to AJP from newsletter
+        if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+          continue;
+        }
+        
+        if (sourceSections.length === 0) {
+          // Source not assigned to any section - include (backward compatibility)
+          allowedSourceIds.push(source.id);
+        } else {
+          // Check if source is assigned to at least one non-hidden section
+          const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+          if (hasNonHiddenSection) {
+            allowedSourceIds.push(source.id);
+          }
+        }
+      }
+      
+      const filters: any = {
+        limit: 100,
+        daysBack: 7,
+        sourceIds: allowedSourceIds
+      };
+
+      console.log('Getting articles for newsletter with filters:', filters);
+      const articles = await storage.getArticles(filters);
+      console.log('Found articles:', articles.length);
+      
+      if (articles.length === 0) {
+        return res.json({
+          newsletter: "No articles available for newsletter generation.",
+          subject: "NewsCompass Weekly",
+          previewText: "This week in environmental news"
+        });
+      }
+
+      console.log('Getting source names...');
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+
+      console.log('Calling Claude for newsletter generation...');
+      const newsletterResult = await generateNewsletter(
+        articlesWithSourceNames.map(article => ({
+          id: article.id,
+          title: article.title,
+          summary: article.summary,
+          content: article.content,
+          publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+          sourceName: article.sourceName,
+          sourceUrl: article.sourceUrl,
+          categories: article.categories || []
+        }))
+      );
+      console.log('Newsletter generation completed successfully');
+
+      res.json(newsletterResult);
+    } catch (error) {
+      console.error('Error generating newsletter:', error);
+      res.status(500).json({ message: "Failed to generate newsletter" });
     }
   });
 
