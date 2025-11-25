@@ -17,6 +17,23 @@ interface ArticleGridProps {
   featuredArticleId?: string | null;
 }
 
+const getCategoryClass = (category: string): string => {
+  const normalized = category.toLowerCase();
+  if (normalized.includes('environment') || normalized.includes('conservation')) {
+    return 'category-environment';
+  }
+  if (normalized.includes('climate') || normalized.includes('weather')) {
+    return 'category-climate';
+  }
+  if (normalized.includes('wildlife') || normalized.includes('animal') || normalized.includes('species')) {
+    return 'category-wildlife';
+  }
+  if (normalized.includes('policy') || normalized.includes('government') || normalized.includes('regulation')) {
+    return 'category-policy';
+  }
+  return 'category-default';
+};
+
 export default function ArticleGrid({
   articles,
   isLoading,
@@ -32,7 +49,6 @@ export default function ArticleGrid({
   };
   
   const getSourceName = (article: CuratedArticle) => {
-    // Use the sourceName from curation if available, otherwise fall back to lookup
     if (article.sourceName) return article.sourceName;
     if (!article.sourceId) return "Unknown Source";
     const source = sources.find(s => s.id === article.sourceId);
@@ -41,11 +57,16 @@ export default function ArticleGrid({
 
   if (isLoading) {
     return (
-      <div className="space-y-2" data-testid="article-grid-loading">
-        {[...Array(12)].map((_, i) => (
-          <div key={i} className="animate-pulse">
-            <div className="h-4 bg-muted rounded w-3/4 mb-1"></div>
-            <div className="h-3 bg-muted rounded w-1/2"></div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-testid="article-grid-loading">
+        {[...Array(9)].map((_, i) => (
+          <div key={i} className="news-card animate-pulse">
+            <div className="h-[220px] bg-muted"></div>
+            <div className="p-5">
+              <div className="h-3 bg-muted rounded w-16 mb-3"></div>
+              <div className="h-5 bg-muted rounded w-full mb-2"></div>
+              <div className="h-5 bg-muted rounded w-3/4 mb-4"></div>
+              <div className="h-3 bg-muted rounded w-1/2"></div>
+            </div>
           </div>
         ))}
       </div>
@@ -54,128 +75,129 @@ export default function ArticleGrid({
 
   if (articles.length === 0) {
     return (
-      <div className="text-center py-8" data-testid="article-grid-empty">
-        <p className="text-muted-foreground text-sm">
+      <div className="text-center py-16" data-testid="article-grid-empty">
+        <p className="text-muted-foreground text-lg">
           No articles found. Try adjusting your filters or search terms.
         </p>
       </div>
     );
   }
 
-  // Get the featured article (by ID if specified, otherwise first one) and remaining articles
   const featuredArticle = featuredArticleId 
     ? articles.find(article => article.id === featuredArticleId) || articles[0]
     : articles[0];
   
   const remainingArticles = articles.filter(article => article.id !== featuredArticle?.id);
-  
-  // Split remaining articles into columns for better layout
-  const splitIntoColumns = (articles: CuratedArticle[], columnCount: number) => {
-    const columns: CuratedArticle[][] = Array(columnCount).fill(null).map(() => []);
-    articles.forEach((article, index) => {
-      columns[index % columnCount].push(article);
-    });
-    return columns;
-  };
-
-  const columns = splitIntoColumns(remainingArticles, 2);
 
   return (
     <div data-testid="article-grid">
-      {/* Large Featured Headline */}
-      <div className="mb-10 pb-8 border-b-2 leaf-divider">
-        {featuredArticle.showImage && featuredArticle.imageUrl && (
-          <div className="mb-5">
+      {/* Hero Section with Featured Article */}
+      <div className="relative mb-16 rounded-xl overflow-hidden" data-testid="hero-section">
+        {featuredArticle.imageUrl ? (
+          <div className="relative aspect-[16/9] max-h-[500px]">
             <img 
               src={featuredArticle.imageUrl}
               alt={featuredArticle.title}
-              className="w-full max-h-96 object-cover rounded-lg"
+              className="w-full h-full object-cover"
               onError={(e) => {
-                e.currentTarget.style.display = 'none';
+                e.currentTarget.src = 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=675&fit=crop';
               }}
             />
+            <div className="absolute inset-0 hero-gradient"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
+              {featuredArticle.categories && featuredArticle.categories.length > 0 && (
+                <span className={`category-tag ${getCategoryClass(featuredArticle.categories[0])} mb-4`}>
+                  {featuredArticle.categories[0]}
+                </span>
+              )}
+              <a 
+                href={featuredArticle.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-headline block hover:underline decoration-2 cursor-pointer mb-4"
+                data-testid={`featured-headline-${featuredArticle.id}`}
+              >
+                {featuredArticle.title}
+              </a>
+              <div className="flex items-center space-x-3 text-white/90 text-sm">
+                <span className="font-semibold">{getSourceName(featuredArticle)}</span>
+                <span>•</span>
+                <span>{formatDate(featuredArticle.publishedAt)}</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-gradient-to-br from-green-600 to-emerald-800 p-6 md:p-10">
+            {featuredArticle.categories && featuredArticle.categories.length > 0 && (
+              <span className={`category-tag ${getCategoryClass(featuredArticle.categories[0])} mb-4`}>
+                {featuredArticle.categories[0]}
+              </span>
+            )}
+            <a 
+              href={featuredArticle.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-headline block hover:underline decoration-2 cursor-pointer mb-4"
+              data-testid={`featured-headline-${featuredArticle.id}`}
+            >
+              {featuredArticle.title}
+            </a>
+            <div className="flex items-center space-x-3 text-white/90 text-sm">
+              <span className="font-semibold">{getSourceName(featuredArticle)}</span>
+              <span>•</span>
+              <span>{formatDate(featuredArticle.publishedAt)}</span>
+            </div>
           </div>
         )}
-        <a 
-          href={featuredArticle.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-snug mb-4 block break-words hyphens-auto transition-colors duration-200"
-          style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
-          data-testid={`featured-headline-${featuredArticle.id}`}
-        >
-          {featuredArticle.title}
-        </a>
-        <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-3">
-          <span className="font-semibold text-foreground/80">{getSourceName(featuredArticle)}</span>
-          <span>•</span>
-          <span>{formatDate(featuredArticle.publishedAt)}</span>
-          {featuredArticle.categories && featuredArticle.categories.length > 0 && (
-            <>
-              <span>•</span>
-              <span className="eco-badge">{featuredArticle.categories[0]}</span>
-            </>
-          )}
-          {featuredArticle.curationPriority === 'high' && (
-            <>
-              <span>•</span>
-              <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-2 py-1 rounded text-xs font-medium">
-                HIGH PRIORITY
-              </span>
-            </>
-          )}
-        </div>
       </div>
       
-      {/* Two Column Layout for Remaining Articles - more breathing room */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1">
-        {columns.map((columnArticles, columnIndex) => (
-          <div key={columnIndex} className="space-y-1">
-            {columnArticles.map((article) => (
-              <div key={article.id} className="border-b border-border/60 pb-5 mb-5 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
-                {article.showImage && article.imageUrl && (
-                  <div className="mb-3">
-                    <img 
-                      src={article.imageUrl}
-                      alt={article.title}
-                      className="w-full h-48 object-cover rounded"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  </div>
-                )}
-                <a 
-                  href={article.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-base font-semibold text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-relaxed mb-2 block break-words hyphens-auto transition-colors duration-200"
-                  data-testid={`article-headline-${article.id}`}
-                >
-                  {article.title}
-                </a>
-                <div className="flex items-center justify-between text-sm text-muted-foreground mt-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-medium text-foreground/70">{getSourceName(article)}</span>
-                    {article.curationPriority === 'high' && (
-                      <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-1.5 py-0.5 rounded text-xs font-medium">
-                        HIGH
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <span>{formatDate(article.publishedAt)}</span>
-                    {article.categories && article.categories.length > 0 && (
-                      <>
-                        <span>•</span>
-                        <span className="eco-badge">{article.categories[0]}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
+      {/* 3-Column Card Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {remainingArticles.map((article) => (
+          <article 
+            key={article.id} 
+            className="news-card"
+            data-testid={`article-card-${article.id}`}
+          >
+            {article.imageUrl ? (
+              <div className="relative h-[220px] overflow-hidden">
+                <img 
+                  src={article.imageUrl}
+                  alt={article.title}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.parentElement!.style.display = 'none';
+                  }}
+                />
               </div>
-            ))}
-          </div>
+            ) : (
+              <div className="h-[220px] bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 flex items-center justify-center">
+                <svg className="w-16 h-16 text-gray-300 dark:text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            )}
+            <div className="p-5">
+              {article.categories && article.categories.length > 0 && (
+                <span className={`category-tag ${getCategoryClass(article.categories[0])} mb-3`}>
+                  {article.categories[0]}
+                </span>
+              )}
+              <a 
+                href={article.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="card-headline block mb-3"
+                data-testid={`article-headline-${article.id}`}
+              >
+                {article.title}
+              </a>
+              <div className="flex items-center justify-between meta-text">
+                <span className="font-medium">{getSourceName(article)}</span>
+                <span>{formatDate(article.publishedAt)}</span>
+              </div>
+            </div>
+          </article>
         ))}
       </div>
     </div>
