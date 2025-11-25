@@ -334,10 +334,45 @@ export class ArticleScraper {
 
   private stripHtml(html: string): string {
     if (!html) return '';
-    // Basic HTML tag removal - could be enhanced with a proper HTML parser
+    
+    // Decode HTML entities
+    const decodeHtmlEntities = (text: string): string => {
+      const entities: Record<string, string> = {
+        '&amp;': '&',
+        '&lt;': '<',
+        '&gt;': '>',
+        '&quot;': '"',
+        '&#39;': "'",
+        '&apos;': "'",
+        '&nbsp;': ' ',
+        '&hellip;': '…',
+        '&mdash;': '—',
+        '&ndash;': '–',
+      };
+      
+      let result = text;
+      // Replace named entities
+      for (const [entity, char] of Object.entries(entities)) {
+        result = result.replace(new RegExp(entity, 'g'), char);
+      }
+      
+      // Replace numeric entities (&#123; and &#x1F;)
+      result = result.replace(/&#(\d+);/g, (match, dec) => {
+        return String.fromCharCode(parseInt(dec, 10));
+      });
+      result = result.replace(/&#x([0-9a-f]+);/gi, (match, hex) => {
+        return String.fromCharCode(parseInt(hex, 16));
+      });
+      
+      return result;
+    };
+    
     return html
       .replace(/<[^>]*>/g, '') // Remove HTML tags
-      .replace(/&[^;]+;/g, ' ') // Remove HTML entities
+      .split('\n')
+      .map(line => decodeHtmlEntities(line.trim()))
+      .filter(line => line.length > 0)
+      .join(' ')
       .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
   }
