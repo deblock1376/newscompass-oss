@@ -11,7 +11,7 @@ import { useSources } from "@/hooks/use-sources";
 import { type Article, type Section } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Filter, Settings, Users, Folder } from "lucide-react";
+import { Users, Folder } from "lucide-react";
 import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
@@ -120,16 +120,16 @@ export default function Home() {
         data-testid="header"
       />
       
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        {/* Search Bar and Filters */}
-        <div className="mb-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Search Bar and Filters - refined styling */}
+        <div className="mb-8">
           <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
-            {/* Search Input */}
+            {/* Search Input with 2px border per spec */}
             <div className="flex-1 relative">
               <input
                 type="text"
                 placeholder="Search articles, topics, or sources..."
-                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent focus-visible:ring-offset-2"
+                className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
                 data-testid="input-search"
@@ -137,82 +137,69 @@ export default function Home() {
             </div>
             
             {/* Source Filter Dropdown */}
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
-              <div className="flex items-center gap-1">
-                <Select
-                  value={selectedSources.length === 1 ? selectedSources[0] : "all"}
-                  onValueChange={(value) => {
-                    if (value === "all") {
-                      handleSourceFilter([]);
-                    } else {
-                      handleSourceFilter([value]);
-                    }
-                  }}
-                  disabled={sourcesLoading}
-                >
-                  <SelectTrigger className="w-48" data-testid="select-source-filter">
-                    <SelectValue placeholder={sourcesLoading ? "Loading sources..." : "Filter by source"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" data-testid="source-option-all">
-                      All Sources ({activeSources.length})
-                    </SelectItem>
-                    {activeSources.map((source) => (
-                      <SelectItem 
-                        key={source.id} 
-                        value={source.id} 
-                        data-testid={`source-option-${source.id}`}
-                      >
-                        {source.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setIsSourceManagerOpen(true)}
-                  className="px-2"
-                  data-testid="button-manage-sources"
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="mb-6 flex flex-col sm:flex-row gap-4">
-          <Link href="/collaborate">
-            <Button
-              className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-6 py-3 shadow-md"
-              data-testid="button-collaborate"
-            >
-              <Users className="h-5 w-5 mr-2" />
-              Find Collaboration Opportunities
-            </Button>
-          </Link>
-          
-          {sections.filter(section => !section.hidden).length > 0 && (
-            <div className="flex items-center gap-2">
-              <Folder className="h-4 w-4 text-muted-foreground" />
-              <Select onValueChange={(value) => window.location.href = `/section/${value}`}>
-                <SelectTrigger className="w-full sm:w-64" data-testid="select-section">
-                  <SelectValue placeholder="Browse sections" />
+            <div className="flex items-center gap-3">
+              <Select
+                value={selectedSources.length === 1 ? selectedSources[0] : "all"}
+                onValueChange={(value) => {
+                  if (value === "all") {
+                    handleSourceFilter([]);
+                  } else {
+                    handleSourceFilter([value]);
+                  }
+                }}
+                disabled={sourcesLoading}
+              >
+                <SelectTrigger className="w-52 border-2 border-gray-200 dark:border-gray-700" data-testid="select-source-filter">
+                  <SelectValue placeholder={sourcesLoading ? "Loading sources..." : "Filter by source"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {sections.filter(section => !section.hidden).map((section) => (
-                    <SelectItem key={section.id} value={section.slug} data-testid={`section-option-${section.slug}`}>
-                      {section.name}
+                  <SelectItem value="all" data-testid="source-option-all">
+                    All Sources ({activeSources.length})
+                  </SelectItem>
+                  {activeSources.map((source) => (
+                    <SelectItem 
+                      key={source.id} 
+                      value={source.id} 
+                      data-testid={`source-option-${source.id}`}
+                    >
+                      {source.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              
+              {/* Blue CTA Button per spec */}
+              <Link href="/collaborate">
+                <Button
+                  className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-semibold px-7 py-3 rounded-lg shadow-md whitespace-nowrap"
+                  data-testid="button-collaborate"
+                >
+                  <Users className="h-5 w-5 mr-2" />
+                  Find Collaboration Opportunities
+                </Button>
+              </Link>
             </div>
-          )}
+          </div>
         </div>
+
+        {/* Section browser - only if sections exist */}
+        {sections.filter(section => !section.hidden).length > 0 && (
+          <div className="mb-8 flex items-center gap-3">
+            <Folder className="h-4 w-4 text-muted-foreground" />
+            <Select onValueChange={(value) => window.location.href = `/section/${value}`}>
+              <SelectTrigger className="w-64 border-2 border-gray-200 dark:border-gray-700" data-testid="select-section">
+                <SelectValue placeholder="Browse sections" />
+              </SelectTrigger>
+              <SelectContent>
+                {sections.filter(section => !section.hidden).map((section) => (
+                  <SelectItem key={section.id} value={section.slug} data-testid={`section-option-${section.slug}`}>
+                    {section.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <ArticleGrid 
           articles={displayedArticles}

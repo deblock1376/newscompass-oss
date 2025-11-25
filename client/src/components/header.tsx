@@ -34,24 +34,24 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
   }, null as Date | null);
 
   return (
-    <header className="sticky top-0 z-50 glass-effect eco-bg border-b-2 border-border" data-testid="header">
+    <header className="sticky top-0 z-50 glass-effect border-b border-gray-200 dark:border-gray-800" data-testid="header">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo and Brand */}
+        <div className="flex justify-between items-center py-5">
+          {/* Logo and Brand - 20% larger with vertical padding */}
           <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-600 to-emerald-500 text-white flex items-center justify-center shadow-md">
-                <Leaf className="h-4 w-4" />
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-green-600 to-emerald-500 text-white flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
+                <Leaf className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="font-bold text-xl text-foreground" data-testid="text-app-title">
+                <h1 className="font-bold text-2xl text-foreground" data-testid="text-app-title">
                   News Compass
                 </h1>
-                <p className="text-xs text-muted-foreground hidden sm:block" data-testid="text-app-subtitle">
-                  Navigate nonprofit news that matters
+                <p className="text-sm text-muted-foreground hidden sm:block" data-testid="text-app-subtitle">
+                  Navigating environmental news that matters
                 </p>
               </div>
-            </div>
+            </Link>
           </div>
 
           <div className="flex-1"></div>
