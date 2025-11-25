@@ -346,7 +346,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     try {
-      const { url, sourceId } = req.body;
+      let { url, sourceId } = req.body;
       
       if (!url) {
         return res.status(400).json({ message: "URL is required" });
@@ -357,6 +357,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         new URL(url);
       } catch {
         return res.status(400).json({ message: "Invalid URL format" });
+      }
+
+      // If no source selected, use "Hand-Picked" source
+      if (!sourceId) {
+        const handPickedSource = await storage.getSources();
+        const handPicked = handPickedSource.find(s => s.name === "Hand-Picked");
+        if (handPicked) {
+          sourceId = handPicked.id;
+        }
       }
 
       const articleData = await scraper.scrapeUrl(url, sourceId || undefined);
