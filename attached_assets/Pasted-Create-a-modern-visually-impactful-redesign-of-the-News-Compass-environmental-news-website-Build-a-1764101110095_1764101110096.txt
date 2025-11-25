@@ -1,0 +1,104 @@
+Create a modern, visually impactful redesign of the News Compass environmental news website. Build a responsive HTML/CSS/JavaScript site with the following specifications:
+Project Structure
+
+Single-page layout with clean, professional design
+Responsive grid system for news articles
+Modern color scheme focused on environmental themes
+
+Header Section
+
+Logo: "News Compass" with tagline "Navigating environmental news that matters"
+Make logo 20% larger than reference, with vertical padding of 20px
+Search bar with 2px border (#E5E7EB), placeholder: "Search articles, topics, or sources..."
+Categories dropdown menu
+"All Sources (13)" filter option
+Blue CTA button: "🤝 Find Collaboration Opportunities" with padding: 14px 28px, background: #2563EB, white text, rounded corners
+
+Hero Section
+
+Large featured article with full-width image (16:9 aspect ratio)
+Image should have dark gradient overlay on bottom third: linear-gradient(transparent, rgba(0,0,0,0.4))
+Headline: 42px, font-weight: 700, white text, text-shadow: 0 2px 12px rgba(0,0,0,0.3)
+Example headline: "EPA moves to limit wetland coverage in Clean Water Act"
+Metadata below headline: Author name • "about 2 hours ago" • Green "Environment" tag
+Add 64px margin below hero section
+
+News Grid Layout
+
+3-column grid on desktop (auto-fill, minmax(300px, 1fr))
+32px gap between cards
+Cards stack to single column on mobile
+
+Story Cards (12 cards total)
+Each card should have:
+
+Image: 220px height, object-fit: cover, 16:9 aspect ratio
+Rounded corners: 12px
+Box shadow: 0 2px 8px rgba(0,0,0,0.08)
+Hover effect: translateY(-4px) and shadow: 0 8px 24px rgba(0,0,0,0.12)
+Padding inside card content: 20px
+
+Card content structure:
+
+Category tag at top (small, rounded, colored by category)
+Headline: 20px, font-weight: 600, line-height: 1.4, color: #111827
+Headline hover: color changes to #059669
+Source name in smaller text (13px, #6B7280)
+Timestamp: "about X hours ago" (13px, #6B7280)
+
+Sample Article Headlines (use these):
+
+"EPA moves to limit wetland coverage in Clean Water Act"
+"Rights to millions of hectares of Brazilian Amazon communities 'lands' reduced by 'barefoot lawyers'"
+"Google amplifies human-wildlife conflict, study finds"
+"California trafficking crisis worsens with nine big cats seized monthly"
+"Botanists decode secret life of rare plants to environment"
+"Big finance still funds deforestation, 10 years after Paris pact"
+"Sylt's children vow to 'save the world,' one sapling at a time"
+"Disaster relief crews begin to depart Western Alaska as winter sets in, officials say"
+"Brazil aims for alternative route to fossil fuel road that 'rips up future'"
+"It's 'whack-a-mole': Alarming rise in pet trade fuels wildlife trafficking into California"
+"Already disappearing, Southeast Asia's striped rabbits now caught in global pet trade"
+"Chronic diseases prevalent across animals, but understudied: Study"
+
+Color Coding by Category
+Use these colors for category tags:
+
+Environment: #059669 background, white text
+Climate: #0284C7 background, white text
+Wildlife: #7C3AED background, white text
+Policy: #DC2626 background, white text
+
+Category tags should have: 4px 12px padding, 16px border-radius, 12px font-size, 600 font-weight, uppercase text, 0.5px letter-spacing
+Typography
+
+Headers: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+Body: Same font stack
+Hero headline: 42px
+Card headlines: 20px, line-height: 1.4
+Metadata/timestamps: 13px
+Line-height for body text: 1.6
+
+Responsive Breakpoints
+Mobile (max-width: 768px):
+
+Hero headline: 28px
+Grid: single column
+Gap: 24px
+Cards maintain same styling
+
+Accessibility Requirements
+
+All images need alt text descriptions
+Color contrast meets WCAG AA standards (4.5:1 minimum)
+Focus states on all interactive elements
+Tap targets minimum 44x44px on mobile
+
+Additional Details
+
+Use placeholder images from Unsplash for environmental/nature themes (wetlands, forests, wildlife, oceans)
+Smooth transitions on hover states (0.2s)
+Clean, modern aesthetic with plenty of whitespace
+Professional newsroom feel
+
+Build this as a complete, production-ready static site that can be immediately deployed.
