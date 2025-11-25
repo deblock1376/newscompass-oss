@@ -153,4 +153,112 @@
   .leaf-divider {
     border-image: linear-gradient(90deg, transparent, hsl(var(--border)), transparent) 1;
   }
+  
+  /* Category color coding */
+  .category-environment {
+    background-color: #059669;
+    color: white;
+  }
+  
+  .category-climate {
+    background-color: #0284C7;
+    color: white;
+  }
+  
+  .category-wildlife {
+    background-color: #7C3AED;
+    color: white;
+  }
+  
+  .category-policy {
+    background-color: #DC2626;
+    color: white;
+  }
+  
+  .category-default {
+    background-color: #6B7280;
+    color: white;
+  }
+  
+  .category-tag {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-block;
+  }
+  
+  /* News card styling */
+  .news-card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+  
+  .news-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+  
+  .dark .news-card {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  
+  .dark .news-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  
+  /* Hero section styling */
+  .hero-gradient {
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  }
+  
+  .hero-headline {
+    font-size: 42px;
+    font-weight: 700;
+    color: white;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    line-height: 1.2;
+  }
+  
+  @media (max-width: 768px) {
+    .hero-headline {
+      font-size: 28px;
+    }
+  }
+  
+  /* Card headline styling */
+  .card-headline {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #111827;
+    transition: color 0.2s ease;
+  }
+  
+  .card-headline:hover {
+    color: #059669;
+  }
+  
+  .dark .card-headline {
+    color: #f3f4f6;
+  }
+  
+  .dark .card-headline:hover {
+    color: #34d399;
+  }
+  
+  /* Source/timestamp text */
+  .meta-text {
+    font-size: 13px;
+    color: #6B7280;
+  }
+  
+  .dark .meta-text {
+    color: #9CA3AF;
+  }
 }
