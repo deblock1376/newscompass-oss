@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -579,12 +580,59 @@ export default function AdminPage() {
       <div className="max-w-6xl mx-auto p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="articles" className="mt-0">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold mb-2">Reorder Articles</h2>
-          <p className="text-sm text-muted-foreground">
-            Drag articles or change position numbers to reorder. The first article will appear at the top of the homepage.
-          </p>
-        </div>
+        <div className="space-y-6">
+          {/* URL Import Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Import Article from URL
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="article-url">Article URL</Label>
+                <Input
+                  id="article-url"
+                  placeholder="https://example.com/article"
+                  value={articleUrl}
+                  onChange={(e) => setArticleUrl(e.target.value)}
+                  data-testid="input-article-url"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="source-selector">Select Source (Optional)</Label>
+                <Select value={selectedSourceForUrl} onValueChange={setSelectedSourceForUrl}>
+                  <SelectTrigger id="source-selector" data-testid="select-source-for-url">
+                    <SelectValue placeholder="Auto-detect source..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Auto-detect source</SelectItem>
+                    {sources?.map((source) => (
+                      <SelectItem key={source.id} value={source.id} data-testid={`source-option-${source.id}`}>
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                onClick={() => importUrlMutation.mutate({ url: articleUrl, sourceId: selectedSourceForUrl || undefined })}
+                disabled={!articleUrl || importUrlMutation.isPending}
+                data-testid="button-import-url"
+              >
+                {importUrlMutation.isPending ? "Importing..." : "Import Article"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Existing Articles Section */}
+          <div>
+            <h2 className="text-lg font-semibold mb-2">Manage Articles</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              View and manage imported articles. Use the Article Order tab to reorder articles within sections.
+            </p>
+          </div>
 
         {isLoading ? (
           <div className="text-center py-8">Loading articles...</div>
@@ -783,6 +831,7 @@ export default function AdminPage() {
             Updating order...
           </div>
         )}
+        </div>
           </TabsContent>
 
           <TabsContent value="sources" className="mt-0">
