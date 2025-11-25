@@ -3,6 +3,17 @@ import { storage } from "../storage";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+// Helper function to extract JSON from markdown code blocks
+function extractJSON(text: string): string {
+  // Try to extract JSON from markdown code blocks first
+  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (jsonMatch && jsonMatch[1]) {
+    return jsonMatch[1].trim();
+  }
+  // If no code blocks, return the original text
+  return text;
+}
+
 export interface ArticleCurationScore {
   id: string;
   score: number;
@@ -66,7 +77,8 @@ export async function curateArticles(articles: Array<{
       system: "You are an experienced news editor. Analyze articles objectively and provide editorial curation based on journalistic standards. Always respond with valid JSON."
     });
 
-    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
 
     // Validate and sanitize the response
     const curationResponse: CurationResponse = {
@@ -203,7 +215,8 @@ Tone & Style: Be concise but insightful. Focus on actionable opportunities that 
       system: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic collaboration opportunities. Always respond with valid JSON."
     });
 
-    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
 
     const collaborationResponse: CollaborationResponse = {
       opportunities: Array.isArray(result.opportunities) 
@@ -275,7 +288,8 @@ export async function categorizeArticle(
       system: "You are an expert at categorizing environmental journalism articles. Always respond with valid JSON containing a categories array."
     });
 
-    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
     const categories = Array.isArray(result.categories) 
       ? result.categories.filter((cat: any) => availableCategories.includes(cat))
       : [];

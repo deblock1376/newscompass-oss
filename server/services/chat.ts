@@ -10,6 +10,17 @@ if (!apiKey) {
 }
 const anthropic = apiKey ? new Anthropic({ apiKey }) : null;
 
+// Helper function to extract JSON from markdown code blocks
+function extractJSON(text: string): string {
+  // Try to extract JSON from markdown code blocks first
+  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (jsonMatch && jsonMatch[1]) {
+    return jsonMatch[1].trim();
+  }
+  // If no code blocks, return the original text
+  return text;
+}
+
 // Simple cache for suggestions (10 minute TTL)
 let suggestionsCache: { data: string[], timestamp: number } | null = null;
 const CACHE_TTL = 10 * 60 * 1000; // 10 minutes in milliseconds
@@ -144,7 +155,8 @@ Respond in JSON format:
     ]
   });
 
-  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+  const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+  const result = JSON.parse(extractJSON(responseText));
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -209,7 +221,8 @@ Respond in JSON format:
     ]
   });
 
-  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+  const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+  const result = JSON.parse(extractJSON(responseText));
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -282,7 +295,8 @@ Respond in JSON format:
     ]
   });
 
-  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+  const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+  const result = JSON.parse(extractJSON(responseText));
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -361,7 +375,8 @@ Respond in JSON format:
       ]
     });
 
-    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
     const suggestions = result.suggestions || [
       "What are today's top stories?",
       "Show me recent investigations",
