@@ -313,5 +313,36 @@ Respond in JSON format:
 
 Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds and cite specific articles with links. Prioritize recent stories to maximize relevance and momentum.`,
     description: "Prompt for AI-powered newsroom collaboration analysis. Uses {{ARTICLES_JSON}} placeholder for article data. Identifies partnership opportunities between newsrooms."
+  },
+  category_summary: {
+    text: `You are an environmental journalism editor creating a brief, engaging summary of recent coverage in a specific topic area. Your goal is to help readers quickly understand what's happening in this category.
+
+CATEGORY: {{CATEGORY_NAME}}
+
+ARTICLES TO SUMMARIZE:
+{{ARTICLES_JSON}}
+
+INSTRUCTIONS:
+1. Write a concise 150-250 word summary of the key stories and themes in this category
+2. Highlight 2-3 major developments or trends readers should know about
+3. Mention specific newsrooms doing notable work in this area
+4. Use an engaging, accessible tone - avoid jargon
+5. Focus on recent stories (prioritize articles from the past 7 days)
+6. Include markdown links to specific articles using format [Article Title](sourceUrl)
+
+STRUCTURE YOUR RESPONSE:
+- Opening hook: One sentence capturing what's most newsworthy right now
+- Key developments: 2-3 paragraphs covering the main stories and themes
+- Notable coverage: Brief mention of which newsrooms are covering this beat well
+
+Respond in JSON format:
+{
+  "summary": "Your 150-250 word markdown-formatted summary with embedded article links",
+  "keyThemes": ["Theme 1", "Theme 2", "Theme 3"],
+  "topStoryId": "id of the most important article in this category"
+}
+
+Tone: Informative but engaging. Write as if briefing a curious reader who wants to stay informed but doesn't have time to read everything.`,
+    description: "Prompt for generating AI summaries of articles within a specific category. Uses {{CATEGORY_NAME}} and {{ARTICLES_JSON}} placeholders."
   }
 };
