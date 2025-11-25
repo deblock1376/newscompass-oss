@@ -11,8 +11,7 @@ import { useSources } from "@/hooks/use-sources";
 import { type Article, type Section } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Filter, Settings, ExternalLink, Users, Folder } from "lucide-react";
+import { Filter, Settings, Users, Folder } from "lucide-react";
 import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
@@ -225,7 +224,7 @@ export default function Home() {
 
         {/* Load More Button */}
         {!isLoading && hasMore && (
-          <div className="flex justify-center mt-8 mb-8">
+          <div className="flex justify-center mt-10 mb-10">
             <Button
               onClick={handleLoadMore}
               variant="outline"
@@ -237,40 +236,6 @@ export default function Home() {
             </Button>
           </div>
         )}
-
-        {/* Sources Box */}
-        <Card className="mt-8 border-2 border-green-200 dark:border-green-800" data-testid="sources-box">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Filter className="h-5 w-5 text-green-600" />
-              News Sources
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {activeSources.map((source) => (
-                <a
-                  key={source.id}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-green-500 hover:bg-green-50 dark:hover:bg-green-950/20 transition-colors group"
-                  data-testid={`source-link-${source.id}`}
-                >
-                  <span className="text-sm font-medium text-foreground group-hover:text-green-600 dark:group-hover:text-green-400">
-                    {source.name}
-                  </span>
-                  <ExternalLink className="h-4 w-4 text-muted-foreground group-hover:text-green-600 dark:group-hover:text-green-400 flex-shrink-0" />
-                </a>
-              ))}
-            </div>
-            {activeSources.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No active sources available
-              </p>
-            )}
-          </CardContent>
-        </Card>
       </div>
 
       {selectedArticle && (

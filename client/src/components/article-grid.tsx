@@ -78,14 +78,14 @@ export default function ArticleGrid({
     return columns;
   };
 
-  const columns = splitIntoColumns(remainingArticles, 3);
+  const columns = splitIntoColumns(remainingArticles, 2);
 
   return (
     <div data-testid="article-grid">
       {/* Large Featured Headline */}
-      <div className="mb-8 pb-6 border-b-2 leaf-divider">
+      <div className="mb-10 pb-8 border-b-2 leaf-divider">
         {featuredArticle.showImage && featuredArticle.imageUrl && (
-          <div className="mb-4">
+          <div className="mb-5">
             <img 
               src={featuredArticle.imageUrl}
               alt={featuredArticle.title}
@@ -100,14 +100,14 @@ export default function ArticleGrid({
           href={featuredArticle.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-3 block break-words hyphens-auto transition-colors duration-200"
+          className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-snug mb-4 block break-words hyphens-auto transition-colors duration-200"
           style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
           data-testid={`featured-headline-${featuredArticle.id}`}
         >
           {featuredArticle.title}
         </a>
-        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-          <span className="font-medium">{getSourceName(featuredArticle)}</span>
+        <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-3">
+          <span className="font-semibold text-foreground/80">{getSourceName(featuredArticle)}</span>
           <span>•</span>
           <span>{formatDate(featuredArticle.publishedAt)}</span>
           {featuredArticle.categories && featuredArticle.categories.length > 0 && (
@@ -127,14 +127,14 @@ export default function ArticleGrid({
         </div>
       </div>
       
-      {/* Three Column Layout for Remaining Articles */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {/* Two Column Layout for Remaining Articles - more breathing room */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1">
         {columns.map((columnArticles, columnIndex) => (
-          <div key={columnIndex} className="space-y-4">
+          <div key={columnIndex} className="space-y-1">
             {columnArticles.map((article) => (
-              <div key={article.id} className="border-b border-border pb-3 mb-3 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
+              <div key={article.id} className="border-b border-border/60 pb-5 mb-5 last:border-b-0 transition-transform duration-150 hover:-translate-y-0.5 group">
                 {article.showImage && article.imageUrl && (
-                  <div className="mb-2">
+                  <div className="mb-3">
                     <img 
                       src={article.imageUrl}
                       alt={article.title}
@@ -149,16 +149,16 @@ export default function ArticleGrid({
                   href={article.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-tight mb-1 block break-words hyphens-auto transition-colors duration-200"
+                  className="text-base font-semibold text-foreground hover:text-primary hover:underline decoration-2 decoration-primary/30 cursor-pointer leading-relaxed mb-2 block break-words hyphens-auto transition-colors duration-200"
                   data-testid={`article-headline-${article.id}`}
                 >
                   {article.title}
                 </a>
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <div className="flex items-center justify-between text-sm text-muted-foreground mt-2">
                   <div className="flex items-center space-x-2">
-                    <span className="font-medium">{getSourceName(article)}</span>
+                    <span className="font-medium text-foreground/70">{getSourceName(article)}</span>
                     {article.curationPriority === 'high' && (
-                      <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-1 py-0.5 rounded text-xs font-medium">
+                      <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-1.5 py-0.5 rounded text-xs font-medium">
                         HIGH
                       </span>
                     )}
