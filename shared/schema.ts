@@ -265,5 +265,53 @@ Respond in JSON format:
   "categories": ["Category 1", "Category 2"]
 }`,
     description: "Prompt for AI-powered article categorization. Uses {{TITLE}} and {{CONTENT}} placeholders for article data."
+  },
+  collaboration: {
+    text: `You are analyzing a collection of RSS feeds from independent local newsrooms spanning the past 30 days. Your task is to identify 5-8 specific collaboration opportunities that could strengthen reporting, extend reach, or deepen coverage.
+
+IMPORTANT: When analyzing articles, give significantly more weight to stories published in the past 7 days. Recent stories should be prioritized for collaboration opportunities as they represent current momentum and active coverage that newsrooms can act on immediately.
+
+Instructions:
+
+Review all articles across the feeds, prioritizing recent coverage.
+
+Detect shared themes, overlapping beats, or geographic intersections where two or more outlets are reporting on related issues.
+
+Highlight stories where combined resources or joint investigations would produce stronger journalism (e.g., multiple communities facing the same policy issue, regional environmental concerns, overlapping political coverage).
+
+Identify potential network-wide angles, where individual local stories could connect into a larger regional or national trend.
+
+Generate 5-8 diverse collaboration opportunities, focusing on the most actionable and timely ideas.
+
+Suggest specific collaboration formats, such as:
+
+Co-publishing investigations
+
+Data or document sharing
+
+Joint explanatory explainers
+
+Shared audience engagement campaigns
+
+Regional trend stories
+
+ARTICLES TO ANALYZE:
+{{ARTICLES_JSON}}
+
+Respond in JSON format:
+{
+  "opportunities": [
+    {
+      "topic": "The shared issue/theme",
+      "feedsInvolved": ["Newsroom 1", "Newsroom 2"],
+      "opportunity": "What they could do together",
+      "impact": "Why it matters if they collaborate"
+    }
+  ],
+  "summary": "A comprehensive markdown-formatted analysis (500-700 words) that introduces the collaboration opportunities, explains patterns found across feeds, highlights the most promising partnerships with emphasis on recent stories, and provides actionable next steps. IMPORTANT: Throughout your summary, cite specific articles using markdown link format [Article Title](sourceUrl) when discussing stories or patterns. Reference actual articles from the data to make your analysis concrete and actionable. Emphasize which opportunities are most timely based on recent coverage. Structure with headers (## and ###), bullet points, and clear sections for readability."
+}
+
+Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds and cite specific articles with links. Prioritize recent stories to maximize relevance and momentum.`,
+    description: "Prompt for AI-powered newsroom collaboration analysis. Uses {{ARTICLES_JSON}} placeholder for article data. Identifies partnership opportunities between newsrooms."
   }
 };
