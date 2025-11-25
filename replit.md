@@ -4,6 +4,11 @@ This is a full-stack article aggregation and news management application built w
 
 ## Recent Features Added (November 2025)
 
+- **Admin UI Restoration** (COMPLETED - Nov 25, 2025): Restored URL import and AI Prompts management
+  - URL import form re-added to Articles tab with optional source selection dropdown
+  - AI Prompts management tab restored with full UI for editing curation and categorization prompts
+  - Both features fully functional with proper error handling
+
 - **Anthropic Claude API Integration** (COMPLETED - Nov 25, 2025): Swapped OpenAI for Anthropic
   - Backend services updated to use Claude 3.5 Sonnet model
   - Server services: `openai.ts` renamed and refactored to use `@anthropic-ai/sdk`

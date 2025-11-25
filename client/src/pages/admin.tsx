@@ -567,10 +567,11 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 max-w-4xl">
+            <TabsList className="grid w-full grid-cols-5 max-w-5xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
               <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
+              <TabsTrigger value="prompts" data-testid="tab-prompts">Prompts</TabsTrigger>
               <TabsTrigger value="article-order" data-testid="tab-article-order">Article Order</TabsTrigger>
             </TabsList>
           </Tabs>
@@ -607,7 +608,6 @@ export default function AdminPage() {
                     <SelectValue placeholder="Auto-detect source..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Auto-detect source</SelectItem>
                     {sources?.map((source) => (
                       <SelectItem key={source.id} value={source.id} data-testid={`source-option-${source.id}`}>
                         {source.name}
@@ -1038,6 +1038,102 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="prompts" className="mt-0">
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-semibold mb-2">AI Prompts</h2>
+                <p className="text-sm text-muted-foreground">
+                  Customize the AI prompts used for article curation and categorization. Changes are cached for 5 minutes.
+                </p>
+              </div>
+
+              {promptsLoading ? (
+                <div className="text-center py-8">Loading prompts...</div>
+              ) : (
+                <div className="space-y-4">
+                  {aiPrompts?.map((prompt) => {
+                    const edited = editedPrompts[prompt.key] !== undefined;
+                    const currentText = edited ? editedPrompts[prompt.key] : prompt.promptText;
+                    const characterCount = currentText.length;
+                    
+                    return (
+                      <Card key={prompt.key}>
+                        <CardHeader>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-base capitalize flex items-center gap-2">
+                                {prompt.key === 'curation' ? 'Article Curation' : 'Article Categorization'}
+                                {edited && (
+                                  <Badge variant="secondary" className="ml-2">
+                                    <Sparkles className="h-3 w-3 mr-1" />
+                                    Modified
+                                  </Badge>
+                                )}
+                              </CardTitle>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {prompt.key === 'curation' 
+                                  ? 'Used for editorial analysis and article scoring'
+                                  : 'Used for automatic article categorization'}
+                              </p>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                          <Textarea
+                            value={currentText}
+                            onChange={(e) => {
+                              setEditedPrompts(prev => ({
+                                ...prev,
+                                [prompt.key]: e.target.value
+                              }));
+                            }}
+                            className="min-h-32 font-mono text-xs"
+                            placeholder="Enter prompt text..."
+                            data-testid={`textarea-prompt-${prompt.key}`}
+                          />
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>{characterCount} characters</span>
+                            {edited && (
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditedPrompts(prev => {
+                                      const newEdited = { ...prev };
+                                      delete newEdited[prompt.key];
+                                      return newEdited;
+                                    });
+                                  }}
+                                  data-testid={`button-cancel-prompt-${prompt.key}`}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => {
+                                    updatePromptMutation.mutate({
+                                      key: prompt.key,
+                                      promptText: editedPrompts[prompt.key]
+                                    });
+                                  }}
+                                  disabled={updatePromptMutation.isPending}
+                                  data-testid={`button-save-prompt-${prompt.key}`}
+                                >
+                                  {updatePromptMutation.isPending ? 'Saving...' : 'Save'}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="article-order" className="mt-0">
