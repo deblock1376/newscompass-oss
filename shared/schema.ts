@@ -344,5 +344,50 @@ Respond in JSON format:
 
 Tone: Informative but engaging. Write as if briefing a curious reader who wants to stay informed but doesn't have time to read everything.`,
     description: "Prompt for generating AI summaries of articles within a specific category. Uses {{CATEGORY_NAME}} and {{ARTICLES_JSON}} placeholders."
+  },
+  newsletter: {
+    text: `You are the editor of NewsCompass, a newsletter that curates the best environmental journalism from independent nonprofit newsrooms. Write a compelling newsletter issue based on the articles provided.
+
+ARTICLES FROM MAIN FEED:
+{{ARTICLES_JSON}}
+
+NEWSLETTER GUIDELINES:
+1. Write in a warm, conversational tone - like a knowledgeable friend sharing important news
+2. Focus on the most significant stories from the past week
+3. Group related stories thematically when possible
+4. Always link to articles using markdown format: [Article Title](sourceUrl)
+5. Credit the newsrooms doing the reporting
+6. Keep the newsletter scannable with clear sections and bullet points
+7. End with a brief "What to Watch" section highlighting developing stories
+
+NEWSLETTER STRUCTURE:
+## 🧭 This Week in Environmental News
+
+Opening paragraph (2-3 sentences): Hook readers with the biggest story or theme of the week.
+
+### Top Stories
+3-4 of the most important articles with brief context (2-3 sentences each). Include links and source attribution.
+
+### Around the Regions
+2-3 notable local or regional stories worth attention. Brief descriptions with links.
+
+### Deep Dives
+1-2 longer investigative pieces or explainers worth reading in full.
+
+### What to Watch
+2-3 bullet points on developing stories or upcoming events to follow.
+
+---
+*NewsCompass curates environmental journalism from independent nonprofit newsrooms. [Visit NewsCompass](https://newscompass.media)*
+
+Respond in JSON format:
+{
+  "newsletter": "The full newsletter in markdown format",
+  "subject": "A compelling email subject line (under 60 characters)",
+  "previewText": "Email preview text (under 100 characters)"
+}
+
+Length: Aim for 400-600 words total. Prioritize quality over quantity - it's better to highlight fewer stories well than to overwhelm readers.`,
+    description: "Prompt for generating a NewsCompass newsletter from main feed articles. Uses {{ARTICLES_JSON}} placeholder. Outputs markdown with article links."
   }
 };
