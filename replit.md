@@ -4,6 +4,19 @@ This is a full-stack article aggregation and news management application built w
 
 ## Recent Features Added (November 2025)
 
+- **Anthropic Claude API Integration** (COMPLETED - Nov 25, 2025): Swapped OpenAI for Anthropic
+  - Backend services updated to use Claude 3.5 Sonnet model
+  - Server services: `openai.ts` renamed and refactored to use `@anthropic-ai/sdk`
+  - Chat service fully migrated to Anthropic's API with identical functionality
+  - All AI features re-enabled: Chat widget on all pages, article curation, collaboration analysis
+  - Chat widget restored on home, category, summary, collaborate, and section pages
+  - AI-powered suggested queries for news discovery working with Claude
+  - Using environment variable `ANTHROPIC_API_KEY` (previously `OPENAI_API_KEY`)
+
+- **Section Pages 90-Day Filter** (COMPLETED - Nov 25, 2025): Articles display limited to past 90 days
+  - Section pages fetch articles with `daysBack=90` parameter
+  - Improves relevance and keeps section content current
+
 - **Sections Feature** (COMPLETED): Full implementation of sections to organize sources into groups
   - Many-to-many relationship between sources and sections
   - Admin UI for creating/editing sections and assigning sources
@@ -30,12 +43,12 @@ This is a full-stack article aggregation and news management application built w
 - **Individual Article URL Import** (COMPLETED): One-off article import capability
   - Admin panel includes URL import field with optional source selection
   - Backend scraper extracts title, content, images, and metadata from HTML
-  - AI auto-categorization using OpenAI GPT-4o-mini
+  - AI auto-categorization using Claude (via Anthropic)
   - Prevents duplicate imports and respects deletion history
   - Route: POST `/api/scrape/url` (admin-only)
 
 - **AI Prompts Management** (COMPLETED - Nov 12, 2025): Database-backed AI prompt customization system
-  - Admin UI tab for editing AI prompts used by OpenAI services
+  - Admin UI tab for editing AI prompts used by Anthropic Claude services
   - Two editable prompts: curation (editorial analysis/ranking) and categorization (auto-assign categories)
   - Dynamic prompt loading from database with 5-minute cache for performance
   - Admin can edit, save, cancel changes, and reset to defaults
@@ -102,6 +115,10 @@ Preferred communication style: Simple, everyday language.
 
 ## External Integrations
 - **Article Scraping**: Custom scraper service for RSS feeds and web content
+- **Anthropic Claude AI**: AI-powered features including article curation, categorization, chat, and collaboration analysis
+  - Uses Claude 3.5 Sonnet (claude-sonnet-4-20250514) for complex analysis
+  - Uses Claude Haiku (claude-haiku-4-20250514) for lightweight tasks like categorization
+  - Configured via ANTHROPIC_API_KEY environment variable
 - **Neon Database**: PostgreSQL-compatible serverless database integration
 - **Development Tools**: Replit-specific development environment optimizations
 
@@ -114,8 +131,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Key Features
 - **Source Management**: CRUD operations for news sources with RSS feed support
-- **Article Scraping**: Automated content aggregation from configured sources
-- **Search & Filtering**: Advanced filtering by categories, sources, and search terms
+- **Article Scraping**: Automated content aggregation from configured sources with AI categorization
+- **AI-Powered Chat Widget**: Claude-powered chat interface for searching and analyzing articles across all pages
+- **Article Curation**: AI editorial analysis providing article scoring and featured story selection
+- **Collaboration Analysis**: Identifies partnership opportunities between newsrooms based on article coverage
+- **Search & Filtering**: Advanced filtering by categories, sources, and search terms with AI-suggested queries
+- **Section Organization**: Create custom sections to organize and display article collections
+- **90-Day Article Filtering**: Section pages display only recent content (past 90 days)
 - **Responsive Design**: Mobile-first responsive interface
 - **Real-time Updates**: Optimistic updates and real-time data synchronization
 - **SEO Optimization**: Dynamic meta tags for improved search engine discoverability with targeted keywords for environmental journalism, newsroom collaboration, and nonprofit news
@@ -146,6 +168,7 @@ Preferred communication style: Simple, everyday language.
 - **Replit Integration**: Development environment optimizations and debugging tools
 
 ## Third-party Services
+- **Anthropic Claude API**: AI-powered content analysis, categorization, and chat
 - **RSS Feeds**: Integration with news sources via RSS/XML feeds
 - **Web Scraping**: Custom scraping logic for article content extraction
-- **Content Management**: Automated categorization and metadata extraction
+- **Content Management**: Automated categorization and metadata extraction via Claude

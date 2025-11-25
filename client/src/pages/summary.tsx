@@ -2,6 +2,7 @@ import { useCuratedArticles } from "@/hooks/use-articles";
 import { Helmet } from "react-helmet-async";
 import Header from "@/components/header";
 import SourceManagerModal from "@/components/source-manager-modal";
+import ChatWidget from "@/components/chat-widget";
 import { useState } from "react";
 
 // Comprehensive markdown renderer with XSS protection
@@ -244,6 +245,8 @@ export default function Summary() {
         onClose={handleCloseSourceManager}
         data-testid="source-manager-modal"
       />
+      
+      <ChatWidget />
     </div>
   );
 }

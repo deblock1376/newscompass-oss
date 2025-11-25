@@ -1,14 +1,14 @@
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { storage } from "../storage";
 import type { ChatQuery, ChatResponse } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// Initialize OpenAI with API key check
-const apiKey = process.env.OPENAI_API_KEY;
+// Initialize Anthropic with API key check
+const apiKey = process.env.ANTHROPIC_API_KEY;
 if (!apiKey) {
-  console.warn('OPENAI_API_KEY not found. Chat functionality will use fallback responses.');
+  console.warn('ANTHROPIC_API_KEY not found. Chat functionality will use fallback responses.');
 }
-const openai = apiKey ? new OpenAI({ apiKey }) : null;
+const anthropic = apiKey ? new Anthropic({ apiKey }) : null;
 
 // Simple cache for suggestions (10 minute TTL)
 let suggestionsCache: { data: string[], timestamp: number } | null = null;
@@ -104,7 +104,7 @@ export async function processChat(query: ChatQuery): Promise<ChatResponse> {
  * Handle list queries - search and return relevant articles
  */
 async function handleListQuery(query: ChatQuery, articles: any[]) {
-  if (!openai) {
+  if (!anthropic) {
     return {
       response: "I found several articles that might interest you. However, AI analysis is currently unavailable.",
       references: articles.slice(0, 5).map(article => ({
@@ -132,24 +132,19 @@ Respond in JSON format:
   "suggestions": ["follow-up question 1", "follow-up question 2"]
 }`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 400,
+    system: "You are a helpful news search assistant. Always respond with valid JSON.",
     messages: [
-      {
-        role: "system",
-        content: "You are a helpful news search assistant. Always respond with valid JSON."
-      },
       {
         role: "user", 
         content: prompt
       }
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0.7,
-    max_tokens: 400
+    ]
   });
 
-  const result = JSON.parse(response.choices[0].message.content || '{}');
+  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -174,7 +169,7 @@ Respond in JSON format:
  * Handle summarize queries - provide analysis and insights
  */
 async function handleSummarizeQuery(query: ChatQuery, articles: any[]) {
-  if (!openai) {
+  if (!anthropic) {
     return {
       response: "I'd like to provide an analysis of recent articles, but AI analysis is currently unavailable. Please check back later.",
       references: articles.slice(0, 3).map(article => ({
@@ -202,24 +197,19 @@ Respond in JSON format:
   "suggestions": ["follow-up question 1", "follow-up question 2"]
 }`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 600,
+    system: "You are an insightful news analyst. Provide thoughtful analysis. Always respond with valid JSON.",
     messages: [
-      {
-        role: "system",
-        content: "You are an insightful news analyst. Provide thoughtful analysis. Always respond with valid JSON."
-      },
       {
         role: "user",
         content: prompt
       }
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0.7,
-    max_tokens: 600
+    ]
   });
 
-  const result = JSON.parse(response.choices[0].message.content || '{}');
+  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -244,7 +234,7 @@ Respond in JSON format:
  * Handle generate queries - conversational responses with context
  */
 async function handleGenerateQuery(query: ChatQuery, articles: any[]) {
-  if (!openai) {
+  if (!anthropic) {
     return {
       response: "I'd be happy to help answer questions about the news, but AI assistance is currently unavailable. You can browse the articles to find what you're looking for.",
       references: articles.slice(0, 3).map(article => ({
@@ -280,24 +270,19 @@ Respond in JSON format:
   "suggestions": ["Follow-up 1", "Follow-up 2"]
 }`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 500,
+    system: "You are a helpful news assistant. Be conversational and informative. Always respond with valid JSON.",
     messages: [
-      {
-        role: "system",
-        content: "You are a helpful news assistant. Be conversational and informative. Always respond with valid JSON."
-      },
       {
         role: "user",
         content: prompt
       }
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0.7,
-    max_tokens: 500
+    ]
   });
 
-  const result = JSON.parse(response.choices[0].message.content || '{}');
+  const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
   
   const references = (result.relevantArticleIds || [])
     .map((id: string) => {
@@ -332,7 +317,7 @@ export async function generateSuggestedQueries(limit: number = 5): Promise<strin
       return suggestionsCache.data.slice(0, limit);
     }
     
-    if (!openai) {
+    if (!anthropic) {
       const fallbackSuggestions = [
         "What are today's top stories?",
         "Show me recent investigations",
@@ -364,24 +349,19 @@ Respond in JSON format:
   "suggestions": ["Question 1", "Question 2", ...]
 }`;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 300,
+      system: "Generate helpful suggested questions for news discovery. Always respond with valid JSON.",
       messages: [
-        {
-          role: "system",
-          content: "Generate helpful suggested questions for news discovery. Always respond with valid JSON."
-        },
         {
           role: "user",
           content: prompt
         }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.8,
-      max_tokens: 300
+      ]
     });
 
-    const result = JSON.parse(response.choices[0].message.content || '{}');
+    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
     const suggestions = result.suggestions || [
       "What are today's top stories?",
       "Show me recent investigations",

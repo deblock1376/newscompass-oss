@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { type Section, type Article, type Source } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
 import ArticleGrid from "@/components/article-grid";
+import ChatWidget from "@/components/chat-widget";
 import { useState } from "react";
 
 export default function SectionPage() {
@@ -158,6 +159,8 @@ export default function SectionPage() {
           data-testid="article-grid"
         />
       </div>
+      
+      <ChatWidget />
     </div>
   );
 }

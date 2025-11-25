@@ -1,7 +1,7 @@
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { storage } from "../storage";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 export interface ArticleCurationScore {
   id: string;
@@ -17,7 +17,7 @@ export interface CurationResponse {
 }
 
 /**
- * Curates articles using ChatGPT as a seasoned news editor
+ * Curates articles using Claude as a seasoned news editor
  * Analyzes articles for timeliness, trending topics, and editorial importance
  */
 export async function curateArticles(articles: Array<{
@@ -54,24 +54,19 @@ export async function curateArticles(articles: Array<{
   const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2500,
       messages: [
-        {
-          role: "system",
-          content: "You are an experienced news editor. Analyze articles objectively and provide editorial curation based on journalistic standards. Always respond with valid JSON."
-        },
         {
           role: "user",
           content: prompt
         }
       ],
-      response_format: { type: "json_object" },
-      temperature: 0.7,
-      max_tokens: 2500
+      system: "You are an experienced news editor. Analyze articles objectively and provide editorial curation based on journalistic standards. Always respond with valid JSON."
     });
 
-    const result = JSON.parse(response.choices[0].message.content || '{}');
+    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
 
     // Validate and sanitize the response
     const curationResponse: CurationResponse = {
@@ -88,7 +83,7 @@ export async function curateArticles(articles: Array<{
     return curationResponse;
 
   } catch (error) {
-    console.error('Error curating articles with OpenAI:', error);
+    console.error('Error curating articles with Anthropic:', error);
     
     // Fallback: return articles with default scoring based on recency
     const fallbackArticles = articles
@@ -96,7 +91,7 @@ export async function curateArticles(articles: Array<{
       .map((article, index) => ({
         id: article.id,
         score: Math.max(1, 100 - (index * 10)),
-        reasoning: 'Ranked by publication date (OpenAI unavailable)',
+        reasoning: 'Ranked by publication date (Anthropic unavailable)',
         priority: (index < 3 ? 'high' : index < 8 ? 'medium' : 'low') as 'high' | 'medium' | 'low'
       }));
 
@@ -196,24 +191,19 @@ Respond in JSON format:
 Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds and cite specific articles with links. Prioritize recent stories to maximize relevance and momentum.`;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 3000,
       messages: [
-        {
-          role: "system",
-          content: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic collaboration opportunities. Always respond with valid JSON."
-        },
         {
           role: "user",
           content: prompt
         }
       ],
-      response_format: { type: "json_object" },
-      temperature: 0.7,
-      max_tokens: 3000
+      system: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic collaboration opportunities. Always respond with valid JSON."
     });
 
-    const result = JSON.parse(response.choices[0].message.content || '{}');
+    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
 
     const collaborationResponse: CollaborationResponse = {
       opportunities: Array.isArray(result.opportunities) 
@@ -234,7 +224,7 @@ Tone & Style: Be concise but insightful. Focus on actionable opportunities that 
     return collaborationResponse;
 
   } catch (error) {
-    console.error('Error analyzing collaboration opportunities with OpenAI:', error);
+    console.error('Error analyzing collaboration opportunities with Anthropic:', error);
     
     return {
       opportunities: [],
@@ -273,24 +263,19 @@ export async function categorizeArticle(
     .replace('{{CONTENT}}', truncatedText);
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini", // Using mini for cost-effectiveness on categorization
+    const response = await anthropic.messages.create({
+      model: "claude-haiku-4-20250514",
+      max_tokens: 100,
       messages: [
-        {
-          role: "system",
-          content: "You are an expert at categorizing environmental journalism articles. Always respond with valid JSON containing a categories array."
-        },
         {
           role: "user",
           content: prompt
         }
       ],
-      response_format: { type: "json_object" },
-      temperature: 0.3, // Lower temperature for more consistent categorization
-      max_tokens: 100
+      system: "You are an expert at categorizing environmental journalism articles. Always respond with valid JSON containing a categories array."
     });
 
-    const result = JSON.parse(response.choices[0].message.content || '{}');
+    const result = JSON.parse(response.content[0].type === 'text' ? response.content[0].text : '{}');
     const categories = Array.isArray(result.categories) 
       ? result.categories.filter((cat: any) => availableCategories.includes(cat))
       : [];
@@ -303,7 +288,7 @@ export async function categorizeArticle(
     return categories;
 
   } catch (error) {
-    console.error('Error categorizing article with OpenAI:', error);
+    console.error('Error categorizing article with Anthropic:', error);
     // Fallback to "Environment" category on error
     return ["Environment"];
   }

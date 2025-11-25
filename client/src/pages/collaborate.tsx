@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/header";
 import SourceManagerModal from "@/components/source-manager-modal";
+import ChatWidget from "@/components/chat-widget";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -282,6 +283,8 @@ export default function Collaborate() {
         onClose={handleCloseSourceManager}
         data-testid="source-manager-modal"
       />
+      
+      <ChatWidget />
     </div>
   );
 }
