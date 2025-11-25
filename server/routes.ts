@@ -331,15 +331,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/scrape/:sourceId", async (req, res) => {
-    try {
-      await scraper.scrapeSource(req.params.sourceId);
-      res.json({ message: "Source scraped successfully" });
-    } catch (error) {
-      res.status(500).json({ message: "Failed to scrape source" });
-    }
-  });
-
+  // URL import route MUST come before :sourceId route to prevent "url" from being treated as a sourceId
   app.post("/api/scrape/url", async (req, res) => {
     if (!req.session.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
@@ -378,6 +370,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ message: "Failed to import article" });
       }
+    }
+  });
+
+  app.post("/api/scrape/:sourceId", async (req, res) => {
+    try {
+      await scraper.scrapeSource(req.params.sourceId);
+      res.json({ message: "Source scraped successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to scrape source" });
     }
   });
 
