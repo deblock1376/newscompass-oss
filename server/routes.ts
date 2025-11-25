@@ -239,9 +239,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { limit = 200 } = req.query;
       
+      // Filter out sources from hidden sections (like AJP) - only use main feed sources
+      const allSources = await storage.getSources();
+      const allSections = await storage.getSections();
+      
+      // Get IDs of hidden sections and specifically the AJP section
+      const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      const ajpSectionId = ajpSection?.id;
+      
+      const allowedSourceIds: string[] = [];
+      
+      for (const source of allSources) {
+        // Exclude inactive sources
+        if (source.isActive === "false") {
+          continue;
+        }
+        
+        // Get sections this source is assigned to
+        const sourceSections = await storage.getSectionsBySource(source.id);
+        
+        // EXCLUSIVE RULE: Exclude sources assigned to AJP from collaboration analysis
+        if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+          continue;
+        }
+        
+        if (sourceSections.length === 0) {
+          // Source not assigned to any section - include (backward compatibility)
+          allowedSourceIds.push(source.id);
+        } else {
+          // Check if source is assigned to at least one non-hidden section
+          const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+          if (hasNonHiddenSection) {
+            allowedSourceIds.push(source.id);
+          }
+        }
+      }
+      
       const filters: any = {
         limit: parseInt(limit as string),
-        daysBack: 30
+        daysBack: 30,
+        sourceIds: allowedSourceIds
       };
 
       console.log('Getting articles for collaboration analysis with filters:', filters);
