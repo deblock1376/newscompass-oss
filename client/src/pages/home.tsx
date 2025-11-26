@@ -11,7 +11,7 @@ import { useSources } from "@/hooks/use-sources";
 import { type Article, type Section } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Users, Folder } from "lucide-react";
+import { Users, Folder, Grid3X3, List } from "lucide-react";
 import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
@@ -136,7 +136,7 @@ export default function Home() {
               />
             </div>
             
-            {/* Source Filter Dropdown */}
+            {/* Source Filter Dropdown & View Toggle */}
             <div className="flex items-center gap-3">
               <Select
                 value={selectedSources.length === 1 ? selectedSources[0] : "all"}
@@ -167,6 +167,30 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+
+              {/* View Toggle Buttons */}
+              <div className="flex items-center gap-1 border-2 border-gray-200 dark:border-gray-700 rounded-lg p-1">
+                <Button
+                  onClick={() => setViewMode("grid")}
+                  variant={viewMode === "grid" ? "default" : "ghost"}
+                  size="sm"
+                  className={viewMode === "grid" ? "bg-green-600 hover:bg-green-700" : ""}
+                  data-testid="button-view-grid"
+                  title="Grid view"
+                >
+                  <Grid3X3 className="h-4 w-4" />
+                </Button>
+                <Button
+                  onClick={() => setViewMode("list")}
+                  variant={viewMode === "list" ? "default" : "ghost"}
+                  size="sm"
+                  className={viewMode === "list" ? "bg-green-600 hover:bg-green-700" : ""}
+                  data-testid="button-view-list"
+                  title="List view"
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+              </div>
               
               {/* Blue CTA Button per spec */}
               <Link href="/collaborate">

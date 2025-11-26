@@ -89,6 +89,64 @@ export default function ArticleGrid({
   
   const remainingArticles = articles.filter(article => article.id !== featuredArticle?.id);
 
+  // List view rendering
+  if (viewMode === "list") {
+    return (
+      <div data-testid="article-grid">
+        <div className="space-y-4">
+          {articles.map((article, index) => (
+            <article 
+              key={article.id}
+              className="border border-gray-200 dark:border-gray-700 rounded-lg p-5 hover:border-green-500 dark:hover:border-green-400 transition-colors cursor-pointer"
+              onClick={() => onArticleSelect(article)}
+              data-testid={`article-list-item-${article.id}`}
+            >
+              <div className="flex gap-5 items-start">
+                {article.imageUrl && (
+                  <div className="flex-shrink-0 w-24 h-24">
+                    <img 
+                      src={article.imageUrl}
+                      alt={article.title}
+                      className="w-full h-full object-cover rounded"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  {article.categories && article.categories.length > 0 && (
+                    <span className={`category-tag ${getCategoryClass(article.categories[0])} mb-2 inline-block`}>
+                      {article.categories[0]}
+                    </span>
+                  )}
+                  <a 
+                    href={article.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="block text-lg font-semibold mb-2 text-foreground hover:text-green-600 dark:hover:text-green-400 break-words"
+                    data-testid={`article-headline-${article.id}`}
+                  >
+                    {article.title}
+                  </a>
+                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                    {article.summary || article.content?.substring(0, 150)}
+                  </p>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="font-medium">{getSourceName(article)}</span>
+                    <span>{formatDate(article.publishedAt)}</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Grid view rendering (original)
   return (
     <div data-testid="article-grid">
       {/* Hero Section with Featured Article */}
