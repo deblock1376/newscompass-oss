@@ -1,6 +1,8 @@
-import { type Article } from "@shared/schema";
+import { type Article, type Author } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { useSources } from "@/hooks/use-sources";
+import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 
 interface CuratedArticle extends Article {
   sourceName?: string;
@@ -42,6 +44,9 @@ export default function ArticleGrid({
   featuredArticleId,
 }: ArticleGridProps) {
   const { data: sources = [] } = useSources();
+  const { data: authors = [] } = useQuery<Author[]>({
+    queryKey: ["/api/authors"],
+  });
   
   const formatDate = (date: Date | null) => {
     if (!date) return "";
@@ -53,6 +58,11 @@ export default function ArticleGrid({
     if (!article.sourceId) return "Unknown Source";
     const source = sources.find(s => s.id === article.sourceId);
     return source?.name || "Unknown Source";
+  };
+
+  const getAuthor = (article: CuratedArticle) => {
+    if (!article.authorId) return null;
+    return authors.find(a => a.id === article.authorId) || null;
   };
 
   if (isLoading) {
@@ -134,7 +144,35 @@ export default function ArticleGrid({
                     {article.summary || article.content?.substring(0, 150)}
                   </p>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-medium">{getSourceName(article)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{getSourceName(article)}</span>
+                      {(() => {
+                        const author = getAuthor(article);
+                        if (author) {
+                          return (
+                            <>
+                              <span>•</span>
+                              <Link 
+                                href={`/author/${author.slug}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="hover:text-green-600 dark:hover:text-green-400"
+                                data-testid={`author-link-${author.slug}`}
+                              >
+                                {author.name}
+                              </Link>
+                            </>
+                          );
+                        } else if (article.authorName) {
+                          return (
+                            <>
+                              <span>•</span>
+                              <span>{article.authorName}</span>
+                            </>
+                          );
+                        }
+                        return null;
+                      })()}
+                    </div>
                     <span>{formatDate(article.publishedAt)}</span>
                   </div>
                 </div>
@@ -177,8 +215,33 @@ export default function ArticleGrid({
               >
                 {featuredArticle.title}
               </a>
-              <div className="flex items-center space-x-3 text-white/90 text-sm">
+              <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-white/90 text-sm">
                 <span className="font-semibold">{getSourceName(featuredArticle)}</span>
+                {(() => {
+                  const author = getAuthor(featuredArticle);
+                  if (author) {
+                    return (
+                      <>
+                        <span>•</span>
+                        <Link 
+                          href={`/author/${author.slug}`}
+                          className="hover:text-green-300"
+                          data-testid={`featured-author-link-${author.slug}`}
+                        >
+                          By {author.name}
+                        </Link>
+                      </>
+                    );
+                  } else if (featuredArticle.authorName) {
+                    return (
+                      <>
+                        <span>•</span>
+                        <span>By {featuredArticle.authorName}</span>
+                      </>
+                    );
+                  }
+                  return null;
+                })()}
                 <span>•</span>
                 <span>{formatDate(featuredArticle.publishedAt)}</span>
               </div>
@@ -200,8 +263,33 @@ export default function ArticleGrid({
             >
               {featuredArticle.title}
             </a>
-            <div className="flex items-center space-x-3 text-white/90 text-sm">
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-white/90 text-sm">
               <span className="font-semibold">{getSourceName(featuredArticle)}</span>
+              {(() => {
+                const author = getAuthor(featuredArticle);
+                if (author) {
+                  return (
+                    <>
+                      <span>•</span>
+                      <Link 
+                        href={`/author/${author.slug}`}
+                        className="hover:text-green-300"
+                        data-testid={`featured-author-link-${author.slug}`}
+                      >
+                        By {author.name}
+                      </Link>
+                    </>
+                  );
+                } else if (featuredArticle.authorName) {
+                  return (
+                    <>
+                      <span>•</span>
+                      <span>By {featuredArticle.authorName}</span>
+                    </>
+                  );
+                }
+                return null;
+              })()}
               <span>•</span>
               <span>{formatDate(featuredArticle.publishedAt)}</span>
             </div>
@@ -250,9 +338,30 @@ export default function ArticleGrid({
               >
                 {article.title}
               </a>
-              <div className="flex items-center justify-between meta-text">
-                <span className="font-medium">{getSourceName(article)}</span>
-                <span>{formatDate(article.publishedAt)}</span>
+              <div className="meta-text space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{getSourceName(article)}</span>
+                  <span>{formatDate(article.publishedAt)}</span>
+                </div>
+                {(() => {
+                  const author = getAuthor(article);
+                  if (author) {
+                    return (
+                      <Link 
+                        href={`/author/${author.slug}`}
+                        className="block text-xs hover:text-green-600 dark:hover:text-green-400"
+                        data-testid={`author-link-${author.slug}`}
+                      >
+                        By {author.name}
+                      </Link>
+                    );
+                  } else if (article.authorName) {
+                    return (
+                      <span className="block text-xs">By {article.authorName}</span>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             </div>
           </article>
