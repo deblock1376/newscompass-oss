@@ -12,14 +12,14 @@ export interface IStorage {
   getSourceName(sourceId: string | null): Promise<string>;
 
   // Authors
-  getAuthors(): Promise<Author[]>;
+  getAuthors(filters?: { limit?: number; offset?: number }): Promise<Author[]>;
   getAuthor(id: string): Promise<Author | undefined>;
   getAuthorBySlug(slug: string): Promise<Author | undefined>;
   getAuthorByName(name: string): Promise<Author | undefined>;
   createAuthor(author: InsertAuthor): Promise<Author>;
   updateAuthor(id: string, updates: Partial<InsertAuthor>): Promise<Author | undefined>;
   findOrCreateAuthor(name: string): Promise<Author>;
-  getArticlesByAuthor(authorId: string): Promise<Article[]>;
+  getAuthorArticles(authorId: string, filters?: { limit?: number; offset?: number; daysBack?: number }): Promise<Article[]>;
   updateAuthorCategories(authorId: string): Promise<void>;
 
   // Articles
@@ -114,8 +114,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Authors
-  async getAuthors(): Promise<Author[]> {
-    return await db.select().from(authors).orderBy(desc(authors.articleCount));
+  async getAuthors(filters?: { limit?: number; offset?: number }): Promise<Author[]> {
+    let query = db.select().from(authors).orderBy(desc(authors.articleCount)).$dynamic();
+    
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+    
+    return await query;
   }
 
   async getAuthor(id: string): Promise<Author | undefined> {
@@ -184,17 +193,40 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getArticlesByAuthor(authorId: string): Promise<Article[]> {
-    return await db
+  async getAuthorArticles(authorId: string, filters?: { limit?: number; offset?: number; daysBack?: number }): Promise<Article[]> {
+    const conditions = [eq(articles.authorId, authorId)];
+    
+    if (filters?.daysBack) {
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - filters.daysBack);
+      conditions.push(
+        or(
+          sql`${articles.publishedAt} >= ${cutoffDate.toISOString()}`,
+          sql`${articles.scrapedAt} >= ${cutoffDate.toISOString()}`
+        )!
+      );
+    }
+    
+    let query = db
       .select()
       .from(articles)
-      .where(eq(articles.authorId, authorId))
-      .orderBy(desc(articles.publishedAt));
+      .where(and(...conditions))
+      .orderBy(desc(articles.publishedAt))
+      .$dynamic();
+    
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+    
+    return await query;
   }
 
   async updateAuthorCategories(authorId: string): Promise<void> {
     // Get all articles by this author
-    const authorArticles = await this.getArticlesByAuthor(authorId);
+    const authorArticles = await this.getAuthorArticles(authorId);
     
     // Collect all categories from their articles
     const categoryCount = new Map<string, number>();

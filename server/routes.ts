@@ -750,6 +750,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Authors routes
+  app.get("/api/authors", async (req, res) => {
+    try {
+      const { limit, offset } = req.query;
+      const filters: any = {};
+      if (limit) filters.limit = parseInt(limit as string);
+      if (offset) filters.offset = parseInt(offset as string);
+      
+      const authors = await storage.getAuthors(filters);
+      res.json(authors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch authors" });
+    }
+  });
+
+  app.get("/api/authors/:id", async (req, res) => {
+    try {
+      const author = await storage.getAuthor(req.params.id);
+      if (!author) {
+        return res.status(404).json({ message: "Author not found" });
+      }
+      res.json(author);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch author" });
+    }
+  });
+
+  app.get("/api/authors/:id/articles", async (req, res) => {
+    try {
+      const { limit, offset, daysBack } = req.query;
+      const filters: any = {};
+      if (limit) filters.limit = parseInt(limit as string);
+      if (offset) filters.offset = parseInt(offset as string);
+      if (daysBack) filters.daysBack = parseInt(daysBack as string);
+      
+      const articles = await storage.getAuthorArticles(req.params.id, filters);
+      res.json(articles);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch author articles" });
+    }
+  });
+
+  app.get("/api/authors/slug/:slug", async (req, res) => {
+    try {
+      const author = await storage.getAuthorBySlug(req.params.slug);
+      if (!author) {
+        return res.status(404).json({ message: "Author not found" });
+      }
+      res.json(author);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch author" });
+    }
+  });
+
   // Sections routes
   app.get("/api/sections", async (req, res) => {
     try {
