@@ -124,6 +124,28 @@ export class ArticleScraper {
     // Extract image URL using multiple methods
     const imageUrl = this.extractImageUrl(item);
 
+    // Extract author from dc:creator or author field
+    let authorName: string | null = null;
+    let authorId: string | null = null;
+    
+    const rawAuthor = item['dc:creator'] || item.creator || item.author;
+    if (rawAuthor) {
+      // Clean up author name (sometimes it's an array or has extra formatting)
+      const rawName = Array.isArray(rawAuthor) ? rawAuthor[0] : rawAuthor;
+      authorName = this.stripHtml(rawName).trim();
+      
+      // Skip generic author names or very short names
+      if (authorName && authorName.length > 2 && !this.isGenericAuthor(authorName)) {
+        try {
+          const author = await storage.findOrCreateAuthor(authorName);
+          authorId = author.id;
+          console.log(`Found/created author: ${authorName} (${authorId})`);
+        } catch (error) {
+          console.error(`Failed to create author ${authorName}:`, error);
+        }
+      }
+    }
+
     // Use AI to categorize the article
     let categories: string[] = [];
     try {
@@ -144,12 +166,24 @@ export class ArticleScraper {
       summary: summary.trim() || null,
       content: content.trim() || null,
       sourceId: source.id,
+      authorId,
+      authorName,
       sourceUrl: item.link,
       publishedAt,
       categories: Array.isArray(categories) ? categories : [],
       imageUrl,
       showImage: false // Default to hidden until admin enables
     };
+  }
+
+  private isGenericAuthor(name: string): boolean {
+    const genericNames = [
+      'admin', 'editor', 'staff', 'guest', 'anonymous', 
+      'editorial board', 'newsroom', 'correspondent', 'reporter',
+      'the associated press', 'ap', 'reuters', 'afp'
+    ];
+    const lowerName = name.toLowerCase();
+    return genericNames.some(generic => lowerName === generic || lowerName.includes(generic));
   }
 
   private extractImageUrl(item: any): string | null {
