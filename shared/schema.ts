@@ -409,5 +409,39 @@ Respond in JSON format:
 
 Length: Aim for 400-600 words total. Prioritize quality over quantity - it's better to highlight fewer stories well than to overwhelm readers.`,
     description: "Prompt for generating a NewsCompass newsletter from main feed articles. Uses {{ARTICLES_JSON}} placeholder. Outputs markdown with article links."
+  },
+  author_categorization: {
+    text: `You are analyzing a journalist's body of work to identify their expertise areas and reporting focus. Based on their articles, categorize the author by their primary beats and specialties.
+
+AUTHOR: {{AUTHOR_NAME}}
+
+ARTICLES BY THIS AUTHOR:
+{{ARTICLES_JSON}}
+
+AVAILABLE CATEGORIES:
+- Data Centers: Tech infrastructure, digital infrastructure environmental impact
+- Climate: Climate change, global warming, carbon emissions, climate policy
+- Energy: Renewable energy, fossil fuels, utilities, power generation
+- Water: Water rights, drought, water pollution, water infrastructure
+- Public Lands: National parks, conservation, federal lands, wilderness
+- Wildlife: Species protection, biodiversity, habitat conservation
+- Policy: Environmental regulations, legislation, government actions
+- Health: Environmental health impacts, pollution effects, public health
+- Environment: General environmental topics
+
+INSTRUCTIONS:
+1. Review all articles by this author
+2. Identify the primary topics and themes they cover
+3. Select the top 3-5 categories that best represent their expertise
+4. Consider frequency of coverage in each area
+5. Prioritize categories where they have multiple articles or deep coverage
+
+Respond in JSON format:
+{
+  "categories": ["Category 1", "Category 2", "Category 3"],
+  "primaryBeat": "Their most prominent area of expertise",
+  "expertise": "Brief 1-2 sentence description of their reporting focus"
+}`,
+    description: "Prompt for AI-powered author categorization based on their body of work. Uses {{AUTHOR_NAME}} and {{ARTICLES_JSON}} placeholders."
   }
 };
