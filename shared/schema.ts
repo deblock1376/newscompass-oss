@@ -13,12 +13,24 @@ export const sources = pgTable("sources", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const authors = pgTable("authors", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  categories: text("categories").array().default([]),
+  articleCount: integer("article_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const articles = pgTable("articles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   summary: text("summary"),
   content: text("content"),
   sourceId: varchar("source_id").references(() => sources.id, { onDelete: "cascade" }),
+  authorId: varchar("author_id").references(() => authors.id, { onDelete: "set null" }),
+  authorName: text("author_name"),
   sourceUrl: text("source_url").notNull(),
   publishedAt: timestamp("published_at"),
   categories: text("categories").array().default([]),
@@ -72,6 +84,12 @@ export const insertSourceSchema = createInsertSchema(sources).omit({
   createdAt: true,
 });
 
+export const insertAuthorSchema = createInsertSchema(authors).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertArticleSchema = createInsertSchema(articles).omit({
   id: true,
   scrapedAt: true,
@@ -104,6 +122,8 @@ export const insertAiPromptSchema = createInsertSchema(aiPrompts).omit({
 
 export type InsertSource = z.infer<typeof insertSourceSchema>;
 export type Source = typeof sources.$inferSelect;
+export type InsertAuthor = z.infer<typeof insertAuthorSchema>;
+export type Author = typeof authors.$inferSelect;
 export type InsertArticle = z.infer<typeof insertArticleSchema>;
 export type Article = typeof articles.$inferSelect;
 export type InsertDeletedArticle = z.infer<typeof insertDeletedArticleSchema>;
