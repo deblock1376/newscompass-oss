@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, articles, deletedArticles, sections, sourceSections, sectionArticleOrder, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
+import { type Source, type InsertSource, type Author, type InsertAuthor, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, authors, articles, deletedArticles, sections, sourceSections, sectionArticleOrder, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -10,6 +10,17 @@ export interface IStorage {
   updateSource(id: string, updates: Partial<InsertSource>): Promise<Source | undefined>;
   deleteSource(id: string): Promise<boolean>;
   getSourceName(sourceId: string | null): Promise<string>;
+
+  // Authors
+  getAuthors(): Promise<Author[]>;
+  getAuthor(id: string): Promise<Author | undefined>;
+  getAuthorBySlug(slug: string): Promise<Author | undefined>;
+  getAuthorByName(name: string): Promise<Author | undefined>;
+  createAuthor(author: InsertAuthor): Promise<Author>;
+  updateAuthor(id: string, updates: Partial<InsertAuthor>): Promise<Author | undefined>;
+  findOrCreateAuthor(name: string): Promise<Author>;
+  getArticlesByAuthor(authorId: string): Promise<Article[]>;
+  updateAuthorCategories(authorId: string): Promise<void>;
 
   // Articles
   getArticles(filters?: {
@@ -100,6 +111,112 @@ export class DatabaseStorage implements IStorage {
   async deleteSource(id: string): Promise<boolean> {
     const result = await db.delete(sources).where(eq(sources.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  // Authors
+  async getAuthors(): Promise<Author[]> {
+    return await db.select().from(authors).orderBy(desc(authors.articleCount));
+  }
+
+  async getAuthor(id: string): Promise<Author | undefined> {
+    const result = await db.select().from(authors).where(eq(authors.id, id));
+    return result[0] || undefined;
+  }
+
+  async getAuthorBySlug(slug: string): Promise<Author | undefined> {
+    const result = await db.select().from(authors).where(eq(authors.slug, slug));
+    return result[0] || undefined;
+  }
+
+  async getAuthorByName(name: string): Promise<Author | undefined> {
+    const result = await db.select().from(authors).where(eq(authors.name, name));
+    return result[0] || undefined;
+  }
+
+  async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
+    const result = await db.insert(authors).values(insertAuthor).returning();
+    return result[0];
+  }
+
+  async updateAuthor(id: string, updates: Partial<InsertAuthor>): Promise<Author | undefined> {
+    const result = await db
+      .update(authors)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(authors.id, id))
+      .returning();
+    return result[0] || undefined;
+  }
+
+  private createSlug(name: string): string {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+  }
+
+  async findOrCreateAuthor(name: string): Promise<Author> {
+    const trimmedName = name.trim();
+    
+    // Try to find existing author by name
+    const existing = await this.getAuthorByName(trimmedName);
+    if (existing) {
+      return existing;
+    }
+
+    // Create new author with slug
+    const slug = this.createSlug(trimmedName);
+    
+    // Check for slug conflicts
+    let finalSlug = slug;
+    let counter = 1;
+    while (await this.getAuthorBySlug(finalSlug)) {
+      finalSlug = `${slug}-${counter}`;
+      counter++;
+    }
+
+    return await this.createAuthor({
+      name: trimmedName,
+      slug: finalSlug,
+      categories: [],
+      articleCount: 0,
+    });
+  }
+
+  async getArticlesByAuthor(authorId: string): Promise<Article[]> {
+    return await db
+      .select()
+      .from(articles)
+      .where(eq(articles.authorId, authorId))
+      .orderBy(desc(articles.publishedAt));
+  }
+
+  async updateAuthorCategories(authorId: string): Promise<void> {
+    // Get all articles by this author
+    const authorArticles = await this.getArticlesByAuthor(authorId);
+    
+    // Collect all categories from their articles
+    const categoryCount = new Map<string, number>();
+    for (const article of authorArticles) {
+      if (article.categories) {
+        for (const cat of article.categories) {
+          categoryCount.set(cat, (categoryCount.get(cat) || 0) + 1);
+        }
+      }
+    }
+
+    // Sort by frequency and take top categories
+    const sortedCategories = Array.from(categoryCount.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([cat]) => cat);
+
+    // Update author with categories and article count
+    await this.updateAuthor(authorId, {
+      categories: sortedCategories,
+      articleCount: authorArticles.length,
+    });
   }
 
   // Articles
@@ -403,6 +520,8 @@ export class DatabaseStorage implements IStorage {
           summary: articles.summary,
           content: articles.content,
           sourceId: articles.sourceId,
+          authorId: articles.authorId,
+          authorName: articles.authorName,
           sourceUrl: articles.sourceUrl,
           publishedAt: articles.publishedAt,
           categories: articles.categories,
