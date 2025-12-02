@@ -80,7 +80,7 @@ export default function ArticleCard({
               ))}
             </div>
             <h2 className="text-xl font-bold text-foreground mb-3 line-clamp-2">
-              {article.title}
+              {article.customTitle || article.title}
             </h2>
             <p className="text-muted-foreground mb-4 line-clamp-3">
               {article.summary}
@@ -153,7 +153,7 @@ export default function ArticleCard({
           ))}
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2 line-clamp-2">
-          {article.title}
+          {article.customTitle || article.title}
         </h3>
         <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
           {article.summary}

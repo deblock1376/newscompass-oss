@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles, analyzeCollaboration, generateNewsletter } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
-import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, setSectionArticleOrderSchema } from "@shared/schema";
+import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -595,6 +595,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid categories data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to update article categories" });
+    }
+  });
+
+  app.post("/api/admin/article/update-title", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    try {
+      const { articleId, customTitle } = updateArticleTitleSchema.parse(req.body);
+      // Normalize empty/whitespace-only strings to null
+      const normalizedTitle = customTitle?.trim() || null;
+      const success = await storage.updateArticleCustomTitle(articleId, normalizedTitle);
+      
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ success: false, message: "Article not found" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid title data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update article title" });
     }
   });
 

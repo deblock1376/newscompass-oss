@@ -2,6 +2,16 @@
 
 This is a full-stack article aggregation and news management application built with React frontend and Express.js backend. The application allows users to manage news sources, scrape articles from various sources, and browse articles with filtering and search capabilities. It's designed to aggregate content from nonprofit and investigative journalism sources like ProPublica and The Marshall Project.
 
+## Recent Features Added (December 2025)
+
+- **Manual Headline Editing** (COMPLETED - Dec 2, 2025): Admin capability to override article headlines
+  - Added `customTitle` field to articles schema for storing headline overrides
+  - Inline editing UI in admin Articles tab with pencil icon, input field, save/cancel buttons
+  - "(edited)" label displays next to articles with custom headlines
+  - Server-side validation normalizes empty strings to null (restores original headline)
+  - Public pages display customTitle when set, otherwise original title
+  - Route: POST `/api/admin/article/update-title` (admin-only)
+
 ## Recent Features Added (November 2025)
 
 - **Admin UI Restoration** (COMPLETED - Nov 25, 2025): Restored URL import and AI Prompts management

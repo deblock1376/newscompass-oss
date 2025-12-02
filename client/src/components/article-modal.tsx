@@ -122,7 +122,7 @@ export default function ArticleModal({ article, isOpen, onClose }: ArticleModalP
               </div>
               
               <h1 className="text-3xl font-bold text-foreground mb-4" data-testid="text-article-title">
-                {article.title}
+                {article.customTitle || article.title}
               </h1>
               
               <div className="flex items-center space-x-4 mb-6 text-sm text-muted-foreground">

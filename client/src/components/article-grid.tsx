@@ -138,7 +138,7 @@ export default function ArticleGrid({
                     className="block text-lg font-semibold mb-2 text-foreground hover:text-green-600 dark:hover:text-green-400 break-words"
                     data-testid={`article-headline-${article.id}`}
                   >
-                    {article.title}
+                    {article.customTitle || article.title}
                   </a>
                   <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
                     {article.summary || article.content?.substring(0, 150)}
@@ -336,7 +336,7 @@ export default function ArticleGrid({
                 className="card-headline block mb-3"
                 data-testid={`article-headline-${article.id}`}
               >
-                {article.title}
+                {article.customTitle || article.title}
               </a>
               <div className="meta-text space-y-1">
                 <div className="flex items-center justify-between">

@@ -42,6 +42,7 @@ export interface IStorage {
   getArticlesOrderedByDisplay(): Promise<Article[]>;
   updateArticleImageVisibility(articleId: string, showImage: boolean): Promise<boolean>;
   updateArticleCategories(articleId: string, categories: string[]): Promise<boolean>;
+  updateArticleCustomTitle(articleId: string, customTitle: string | null): Promise<boolean>;
   deleteArticle(id: string): Promise<boolean>;
   
   // Deleted articles tracking
@@ -516,6 +517,20 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async updateArticleCustomTitle(articleId: string, customTitle: string | null): Promise<boolean> {
+    try {
+      const result = await db
+        .update(articles)
+        .set({ customTitle })
+        .where(eq(articles.id, articleId))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error('Error updating article custom title:', error);
+      return false;
+    }
+  }
+
   async deleteArticle(id: string): Promise<boolean> {
     try {
       // First get the article to retrieve its sourceUrl
@@ -650,6 +665,7 @@ export class DatabaseStorage implements IStorage {
         .select({
           id: articles.id,
           title: articles.title,
+          customTitle: articles.customTitle,
           summary: articles.summary,
           content: articles.content,
           sourceId: articles.sourceId,

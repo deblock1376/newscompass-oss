@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { formatDistanceToNow, format } from "date-fns";
@@ -45,6 +45,8 @@ export default function AdminPage() {
   const [isNewsletterOpen, setIsNewsletterOpen] = useState(false);
   const [newsletterContent, setNewsletterContent] = useState<{ newsletter: string; subject: string; previewText: string } | null>(null);
   const [copiedNewsletter, setCopiedNewsletter] = useState(false);
+  const [editingTitleArticleId, setEditingTitleArticleId] = useState<string | null>(null);
+  const [editedTitleValue, setEditedTitleValue] = useState("");
   const { toast } = useToast();
 
   // Available categories
@@ -261,6 +263,33 @@ export default function AdminPage() {
       toast({
         title: "Error",
         description: "Failed to update categories",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateTitleMutation = useMutation({
+    mutationFn: async ({ articleId, customTitle }: { articleId: string; customTitle: string | null }) => {
+      const response = await apiRequest("POST", "/api/admin/article/update-title", { 
+        articleId, 
+        customTitle 
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+      toast({
+        title: "Success",
+        description: "Headline updated successfully",
+      });
+      setEditingTitleArticleId(null);
+      setEditedTitleValue("");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update headline",
         variant: "destructive",
       });
     },
@@ -735,9 +764,81 @@ export default function AdminPage() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex-1">
-                                    <h3 className="font-medium text-foreground mb-1 line-clamp-2">
-                                      {article.title}
-                                    </h3>
+                                    {editingTitleArticleId === article.id ? (
+                                      <div className="mb-2">
+                                        <div className="flex items-center gap-2 mb-1">
+                                          <Input
+                                            value={editedTitleValue}
+                                            onChange={(e) => setEditedTitleValue(e.target.value)}
+                                            placeholder="Enter custom headline..."
+                                            className="flex-1"
+                                            autoFocus
+                                            data-testid={`input-edit-title-${article.id}`}
+                                            onKeyDown={(e) => {
+                                              if (e.key === 'Enter') {
+                                                updateTitleMutation.mutate({
+                                                  articleId: article.id,
+                                                  customTitle: editedTitleValue.trim() || null
+                                                });
+                                              } else if (e.key === 'Escape') {
+                                                setEditingTitleArticleId(null);
+                                                setEditedTitleValue("");
+                                              }
+                                            }}
+                                          />
+                                          <Button
+                                            size="sm"
+                                            onClick={() => {
+                                              updateTitleMutation.mutate({
+                                                articleId: article.id,
+                                                customTitle: editedTitleValue.trim() || null
+                                              });
+                                            }}
+                                            disabled={updateTitleMutation.isPending}
+                                            data-testid={`button-save-title-${article.id}`}
+                                          >
+                                            <Check className="h-4 w-4" />
+                                          </Button>
+                                          <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                              setEditingTitleArticleId(null);
+                                              setEditedTitleValue("");
+                                            }}
+                                            data-testid={`button-cancel-title-${article.id}`}
+                                          >
+                                            <X className="h-4 w-4" />
+                                          </Button>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                          Original: {article.title}
+                                          {article.customTitle && " • Clear the field to remove custom headline"}
+                                        </p>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-start gap-2 mb-1">
+                                        <h3 className="font-medium text-foreground line-clamp-2 flex-1">
+                                          {article.customTitle || article.title}
+                                          {article.customTitle && (
+                                            <span className="ml-2 text-xs text-blue-500 font-normal">(edited)</span>
+                                          )}
+                                        </h3>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-6 w-6 p-0 flex-shrink-0"
+                                          onClick={() => {
+                                            setEditingTitleArticleId(article.id);
+                                            setEditedTitleValue(article.customTitle || article.title);
+                                          }}
+                                          title="Edit headline"
+                                          data-testid={`button-edit-title-${article.id}`}
+                                        >
+                                          <Pencil className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    )}
                                     
                                     <div className="flex items-center gap-2 mb-2">
                                       <div className="flex items-center gap-1.5">

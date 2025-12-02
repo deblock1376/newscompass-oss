@@ -26,6 +26,7 @@ export const authors = pgTable("authors", {
 export const articles = pgTable("articles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
+  customTitle: text("custom_title"),
   summary: text("summary"),
   content: text("content"),
   sourceId: varchar("source_id").references(() => sources.id, { onDelete: "cascade" }),
@@ -199,6 +200,11 @@ export const updateArticleCategoriesSchema = z.object({
   categories: z.array(z.string()),
 });
 
+export const updateArticleTitleSchema = z.object({
+  articleId: z.string(),
+  customTitle: z.string().nullable(),
+});
+
 export const setSectionArticleOrderSchema = z.object({
   articleOrders: z.array(z.object({
     articleId: z.string(),
@@ -211,6 +217,7 @@ export type UpdateArticleOrder = z.infer<typeof updateArticleOrderSchema>;
 export type ReorderArticles = z.infer<typeof reorderArticlesSchema>;
 export type UpdateArticleImage = z.infer<typeof updateArticleImageSchema>;
 export type UpdateArticleCategories = z.infer<typeof updateArticleCategoriesSchema>;
+export type UpdateArticleTitle = z.infer<typeof updateArticleTitleSchema>;
 export type SetSectionArticleOrder = z.infer<typeof setSectionArticleOrderSchema>;
 
 // Default AI prompts
