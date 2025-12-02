@@ -12,7 +12,8 @@ export interface IStorage {
   getSourceName(sourceId: string | null): Promise<string>;
 
   // Authors
-  getAuthors(filters?: { limit?: number; offset?: number }): Promise<Author[]>;
+  getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<Author[]>;
+  getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<Author[]>;
   getAuthor(id: string): Promise<Author | undefined>;
   getAuthorBySlug(slug: string): Promise<Author | undefined>;
   getAuthorByName(name: string): Promise<Author | undefined>;
@@ -114,11 +115,61 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Authors
-  async getAuthors(filters?: { limit?: number; offset?: number }): Promise<Author[]> {
-    // Get authors with actual article count from articles table using raw SQL
+  async getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<Author[]> {
     const limit = filters?.limit ?? 1000;
     const offset = filters?.offset ?? 0;
     
+    if (filters?.excludeHiddenSections) {
+      // Get authors who have articles from sources NOT exclusively in hidden sections
+      // This means: authors whose articles come from sources that are either:
+      // - Not in any section (legacy sources)
+      // - In at least one non-hidden section
+      const result = await db.execute(sql`
+        SELECT DISTINCT
+          a.id,
+          a.name,
+          a.slug,
+          a.categories,
+          COALESCE((
+            SELECT COUNT(*) FROM articles art
+            WHERE art.author_id = a.id
+            AND (
+              -- Source not in any section (legacy)
+              art.source_id NOT IN (SELECT source_id FROM source_sections)
+              OR
+              -- Source is in at least one non-hidden section
+              art.source_id IN (
+                SELECT ss.source_id FROM source_sections ss
+                JOIN sections sec ON ss.section_id = sec.id
+                WHERE sec.hidden = false
+              )
+            )
+          ), 0)::int as "articleCount",
+          a.created_at as "createdAt",
+          a.updated_at as "updatedAt"
+        FROM authors a
+        WHERE EXISTS (
+          SELECT 1 FROM articles art
+          WHERE art.author_id = a.id
+          AND (
+            art.source_id NOT IN (SELECT source_id FROM source_sections)
+            OR
+            art.source_id IN (
+              SELECT ss.source_id FROM source_sections ss
+              JOIN sections sec ON ss.section_id = sec.id
+              WHERE sec.hidden = false
+            )
+          )
+        )
+        ORDER BY "articleCount" DESC
+        LIMIT ${limit}
+        OFFSET ${offset}
+      `);
+      
+      return result.rows as Author[];
+    }
+    
+    // Default: get all authors with article counts
     const result = await db.execute(sql`
       SELECT 
         a.id,
@@ -130,6 +181,46 @@ export class DatabaseStorage implements IStorage {
         a.updated_at as "updatedAt"
       FROM authors a
       ORDER BY (SELECT COUNT(*) FROM articles WHERE author_id = a.id) DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `);
+    
+    return result.rows as Author[];
+  }
+
+  async getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<Author[]> {
+    const limit = filters?.limit ?? 1000;
+    const offset = filters?.offset ?? 0;
+    
+    // Get authors who have articles from sources in the specified section
+    const result = await db.execute(sql`
+      SELECT DISTINCT
+        a.id,
+        a.name,
+        a.slug,
+        a.categories,
+        COALESCE((
+          SELECT COUNT(*) FROM articles art
+          WHERE art.author_id = a.id
+          AND art.source_id IN (
+            SELECT ss.source_id FROM source_sections ss
+            JOIN sections sec ON ss.section_id = sec.id
+            WHERE sec.slug = ${sectionSlug}
+          )
+        ), 0)::int as "articleCount",
+        a.created_at as "createdAt",
+        a.updated_at as "updatedAt"
+      FROM authors a
+      WHERE EXISTS (
+        SELECT 1 FROM articles art
+        WHERE art.author_id = a.id
+        AND art.source_id IN (
+          SELECT ss.source_id FROM source_sections ss
+          JOIN sections sec ON ss.section_id = sec.id
+          WHERE sec.slug = ${sectionSlug}
+        )
+      )
+      ORDER BY "articleCount" DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `);

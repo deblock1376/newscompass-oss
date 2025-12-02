@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useParams } from "wouter";
 import { ArrowLeft, User, FileText, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Author } from "@shared/schema";
+import { type Author, type Section } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
 import ChatWidget from "@/components/chat-widget";
 
@@ -88,18 +88,51 @@ function AuthorCardSkeleton() {
 }
 
 export default function AuthorsPage() {
+  const { sectionSlug } = useParams<{ sectionSlug?: string }>();
+  const isSection = !!sectionSlug;
+
+  const { data: section } = useQuery<Section>({
+    queryKey: ["/api/sections/slug", sectionSlug],
+    queryFn: async () => {
+      const response = await fetch(`/api/sections/slug/${sectionSlug}`);
+      if (!response.ok) throw new Error("Section not found");
+      return response.json();
+    },
+    enabled: isSection,
+  });
+
   const { data: authors = [], isLoading } = useQuery<Author[]>({
-    queryKey: ["/api/authors"],
+    queryKey: isSection ? ["/api/authors/section", sectionSlug] : ["/api/authors"],
+    queryFn: async () => {
+      const url = isSection 
+        ? `/api/authors/section/${sectionSlug}`
+        : `/api/authors`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch authors");
+      return response.json();
+    },
   });
 
   const authorsWithArticles = authors.filter(a => (a.articleCount ?? 0) > 0);
   const authorsWithoutArticles = authors.filter(a => (a.articleCount ?? 0) === 0);
 
+  const pageTitle = isSection 
+    ? `${section?.name || sectionSlug?.toUpperCase()} Authors`
+    : "Authors";
+  
+  const pageDescription = isSection
+    ? `Browse journalists and authors from ${section?.name || sectionSlug?.toUpperCase()}.`
+    : "Browse journalists and authors covering environmental news from nonprofit newsrooms.";
+
+  const subtitleText = isSection
+    ? `${authors.length} journalists from ${section?.name || sectionSlug?.toUpperCase()}`
+    : `${authors.length} journalists covering environmental news`;
+
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Authors - NewsCompass</title>
-        <meta name="description" content="Browse journalists and authors covering environmental news from nonprofit newsrooms." />
+        <title>{pageTitle} - NewsCompass</title>
+        <meta name="description" content={pageDescription} />
       </Helmet>
 
       <div className="border-b bg-card">
@@ -116,9 +149,9 @@ export default function AuthorsPage() {
               <User className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold" data-testid="text-page-title">Authors</h1>
+              <h1 className="text-3xl font-bold" data-testid="text-page-title">{pageTitle}</h1>
               <p className="text-muted-foreground">
-                {isLoading ? "Loading..." : `${authors.length} journalists covering environmental news`}
+                {isLoading ? "Loading..." : subtitleText}
               </p>
             </div>
           </div>
@@ -135,7 +168,7 @@ export default function AuthorsPage() {
         ) : authors.length === 0 ? (
           <div className="text-center py-12">
             <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">No authors found yet.</p>
+            <p className="text-muted-foreground">No authors found{isSection ? ` in ${section?.name || sectionSlug}` : " yet"}.</p>
             <p className="text-sm text-muted-foreground mt-1">
               Authors are added when articles are scraped from sources.
             </p>

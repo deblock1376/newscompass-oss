@@ -753,8 +753,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authors routes
   app.get("/api/authors", async (req, res) => {
     try {
-      const { limit, offset } = req.query;
-      const filters: any = {};
+      const { limit, offset, excludeHiddenSections } = req.query;
+      const filters: any = {
+        // Default to excluding hidden section authors for main page
+        excludeHiddenSections: excludeHiddenSections !== 'false'
+      };
       if (limit) filters.limit = parseInt(limit as string);
       if (offset) filters.offset = parseInt(offset as string);
       
@@ -762,6 +765,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(authors);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch authors" });
+    }
+  });
+
+  // Section-specific authors route - must come before :id route
+  app.get("/api/authors/section/:sectionSlug", async (req, res) => {
+    try {
+      const { limit, offset } = req.query;
+      const filters: any = {};
+      if (limit) filters.limit = parseInt(limit as string);
+      if (offset) filters.offset = parseInt(offset as string);
+      
+      const authors = await storage.getAuthorsBySection(req.params.sectionSlug, filters);
+      res.json(authors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch authors for section" });
     }
   });
 

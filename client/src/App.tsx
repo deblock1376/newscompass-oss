@@ -28,6 +28,7 @@ function Router() {
       <Route path="/collaborate" component={Collaborate} />
       <Route path="/category/:category" component={Category} />
       <Route path="/section/:slug" component={Section} />
+      <Route path="/authors/:sectionSlug" component={Authors} />
       <Route path="/authors" component={Authors} />
       <Route path="/author/:slug" component={Author} />
       <Route path="/admin" component={Admin} />
