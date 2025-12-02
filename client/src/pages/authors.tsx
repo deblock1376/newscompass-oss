@@ -1,0 +1,178 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { ArrowLeft, User, FileText, Tag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { type Author } from "@shared/schema";
+import { Helmet } from "react-helmet-async";
+import ChatWidget from "@/components/chat-widget";
+
+const CATEGORY_COLORS: Record<string, string> = {
+  "Environment": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+  "Climate": "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+  "Wildlife": "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+  "Policy": "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+  "Water": "bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200",
+  "Energy": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+  "Conservation": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
+  "Health": "bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200",
+};
+
+function getCategoryColor(category: string): string {
+  return CATEGORY_COLORS[category] || "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
+}
+
+function AuthorCard({ author }: { author: Author }) {
+  return (
+    <Link href={`/author/${author.slug}`}>
+      <Card className="h-full hover:shadow-md transition-shadow cursor-pointer" data-testid={`card-author-${author.id}`}>
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <User className="h-6 w-6 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-lg truncate" data-testid={`text-author-name-${author.id}`}>
+                {author.name}
+              </h3>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+                <FileText className="h-4 w-4" />
+                <span data-testid={`text-article-count-${author.id}`}>
+                  {author.articleCount ?? 0} {(author.articleCount ?? 0) === 1 ? "article" : "articles"}
+                </span>
+              </div>
+              
+              {author.categories && author.categories.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {author.categories.slice(0, 3).map((category) => (
+                    <Badge 
+                      key={category}
+                      variant="secondary"
+                      className={`text-xs ${getCategoryColor(category)}`}
+                      data-testid={`badge-category-${author.id}-${category}`}
+                    >
+                      {category}
+                    </Badge>
+                  ))}
+                  {author.categories.length > 3 && (
+                    <Badge variant="outline" className="text-xs">
+                      +{author.categories.length - 3}
+                    </Badge>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function AuthorCardSkeleton() {
+  return (
+    <Card className="h-full">
+      <CardContent className="p-4">
+        <div className="flex items-start gap-3">
+          <Skeleton className="w-12 h-12 rounded-full" />
+          <div className="flex-1">
+            <Skeleton className="h-6 w-32 mb-2" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function AuthorsPage() {
+  const { data: authors = [], isLoading } = useQuery<Author[]>({
+    queryKey: ["/api/authors"],
+  });
+
+  const authorsWithArticles = authors.filter(a => (a.articleCount ?? 0) > 0);
+  const authorsWithoutArticles = authors.filter(a => (a.articleCount ?? 0) === 0);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>Authors - NewsCompass</title>
+        <meta name="description" content="Browse journalists and authors covering environmental news from nonprofit newsrooms." />
+      </Helmet>
+
+      <div className="border-b bg-card">
+        <div className="max-w-6xl mx-auto p-4">
+          <Link href="/">
+            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Home
+            </Button>
+          </Link>
+          
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <User className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold" data-testid="text-page-title">Authors</h1>
+              <p className="text-muted-foreground">
+                {isLoading ? "Loading..." : `${authors.length} journalists covering environmental news`}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto p-4">
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <AuthorCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : authors.length === 0 ? (
+          <div className="text-center py-12">
+            <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">No authors found yet.</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Authors are added when articles are scraped from sources.
+            </p>
+          </div>
+        ) : (
+          <>
+            {authorsWithArticles.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2" data-testid="text-active-authors-heading">
+                  <Tag className="h-5 w-5" />
+                  Active Authors ({authorsWithArticles.length})
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {authorsWithArticles.map((author) => (
+                    <AuthorCard key={author.id} author={author} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {authorsWithoutArticles.length > 0 && (
+              <div>
+                <h2 className="text-lg font-medium mb-4 text-muted-foreground" data-testid="text-inactive-authors-heading">
+                  Authors Without Articles ({authorsWithoutArticles.length})
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-60">
+                  {authorsWithoutArticles.map((author) => (
+                    <AuthorCard key={author.id} author={author} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      
+      <ChatWidget />
+    </div>
+  );
+}
