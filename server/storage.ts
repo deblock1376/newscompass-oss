@@ -115,16 +115,26 @@ export class DatabaseStorage implements IStorage {
 
   // Authors
   async getAuthors(filters?: { limit?: number; offset?: number }): Promise<Author[]> {
-    let query = db.select().from(authors).orderBy(desc(authors.articleCount)).$dynamic();
+    // Get authors with actual article count from articles table using raw SQL
+    const limit = filters?.limit ?? 1000;
+    const offset = filters?.offset ?? 0;
     
-    if (filters?.limit) {
-      query = query.limit(filters.limit);
-    }
-    if (filters?.offset) {
-      query = query.offset(filters.offset);
-    }
+    const result = await db.execute(sql`
+      SELECT 
+        a.id,
+        a.name,
+        a.slug,
+        a.categories,
+        COALESCE((SELECT COUNT(*) FROM articles WHERE author_id = a.id), 0)::int as "articleCount",
+        a.created_at as "createdAt",
+        a.updated_at as "updatedAt"
+      FROM authors a
+      ORDER BY (SELECT COUNT(*) FROM articles WHERE author_id = a.id) DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `);
     
-    return await query;
+    return result.rows as Author[];
   }
 
   async getAuthor(id: string): Promise<Author | undefined> {
