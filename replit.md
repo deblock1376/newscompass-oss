@@ -4,6 +4,13 @@ This is a full-stack article aggregation and news management application built w
 
 ## Recent Features Added (December 2025)
 
+- **Extinction Category** (COMPLETED - Dec 3, 2025): New category for species extinction and biodiversity content
+  - Added "Extinction" to available categories (Data Centers, Climate, Energy, Water, Public Lands, Environment, Extinction)
+  - Automatic keyword detection: articles with "extinction" or "extinct" in title/summary/content are auto-tagged
+  - AI prompt updated to recognize extinction-related content (endangered species, biodiversity loss, wildlife decline)
+  - Amber color styling (bg-amber-100/amber-800) for Extinction badges across all components
+  - Dual tagging: keyword detection merges with AI categorization for reliable coverage
+
 - **Manual Headline Editing** (COMPLETED - Dec 2, 2025): Admin capability to override article headlines
   - Added `customTitle` field to articles schema for storing headline overrides
   - Inline editing UI in admin Articles tab with pencil icon, input field, save/cancel buttons
