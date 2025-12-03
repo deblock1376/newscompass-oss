@@ -280,6 +280,7 @@ AVAILABLE CATEGORIES:
 - Water: Articles about water rights, drought, water pollution, water infrastructure, water policy
 - Public Lands: Articles about national parks, conservation, federal lands, wilderness protection
 - Extinction: Articles about species extinction, endangered species, biodiversity loss, wildlife decline, mass extinction events
+- Wildlife: Articles about animals, wildlife protection, habitat preservation, endangered animals, poaching, animal conservation efforts
 - Environment: General environmental topics that don't fit other categories (use as catch-all)
 
 INSTRUCTIONS:

@@ -221,7 +221,8 @@ export async function categorizeArticle(
     "Water",
     "Public Lands",
     "Environment",
-    "Extinction"
+    "Extinction",
+    "Wildlife"
   ];
 
   // Prepare the text for analysis - prioritize summary, then content
@@ -235,6 +236,12 @@ export async function categorizeArticle(
   // Auto-tag "Extinction" if keyword found in title, summary, or content
   if (textLower.includes('extinction') || textLower.includes('extinct')) {
     keywordCategories.push('Extinction');
+  }
+  
+  // Auto-tag "Wildlife" if animal/wildlife-related keywords found
+  const wildlifeKeywords = ['wildlife', 'endangered species', 'animal', 'bird', 'fish', 'mammal', 'reptile', 'habitat', 'poaching', 'conservation'];
+  if (wildlifeKeywords.some(keyword => textLower.includes(keyword))) {
+    keywordCategories.push('Wildlife');
   }
 
   // Fetch prompt from database with fallback to default
