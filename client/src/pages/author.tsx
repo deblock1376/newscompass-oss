@@ -18,6 +18,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Energy": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
   "Conservation": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
   "Health": "bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200",
+  "Extinction": "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
 };
 
 function getCategoryColor(category: string): string {

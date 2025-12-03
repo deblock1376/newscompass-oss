@@ -220,12 +220,22 @@ export async function categorizeArticle(
     "Energy",
     "Water",
     "Public Lands",
-    "Environment"
+    "Environment",
+    "Extinction"
   ];
 
   // Prepare the text for analysis - prioritize summary, then content
   const textToAnalyze = summary || content || title;
   const truncatedText = textToAnalyze.substring(0, 1000); // Limit to reduce token usage
+
+  // Keyword detection for automatic tagging
+  const textLower = (title + ' ' + (summary || '') + ' ' + (content || '')).toLowerCase();
+  const keywordCategories: string[] = [];
+  
+  // Auto-tag "Extinction" if keyword found in title, summary, or content
+  if (textLower.includes('extinction') || textLower.includes('extinct')) {
+    keywordCategories.push('Extinction');
+  }
 
   // Fetch prompt from database with fallback to default
   const promptTemplate = await storage.getPrompt('categorization');
@@ -248,21 +258,24 @@ export async function categorizeArticle(
 
     const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
     const result = JSON.parse(extractJSON(responseText));
-    const categories = Array.isArray(result.categories) 
+    const aiCategories = Array.isArray(result.categories) 
       ? result.categories.filter((cat: any) => availableCategories.includes(cat))
       : [];
 
+    // Merge AI categories with keyword-detected categories (deduplicated)
+    const allCategories = Array.from(new Set([...aiCategories, ...keywordCategories]));
+
     // Ensure at least "Environment" is included if no categories matched
-    if (categories.length === 0) {
+    if (allCategories.length === 0) {
       return ["Environment"];
     }
 
-    return categories;
+    return allCategories;
 
   } catch (error) {
     console.error('Error categorizing article with Anthropic:', error);
-    // Fallback to "Environment" category on error
-    return ["Environment"];
+    // Fallback: return keyword categories or "Environment" on error
+    return keywordCategories.length > 0 ? keywordCategories : ["Environment"];
   }
 }
 

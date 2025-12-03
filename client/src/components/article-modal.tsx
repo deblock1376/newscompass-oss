@@ -37,6 +37,7 @@ export default function ArticleModal({ article, isOpen, onClose }: ArticleModalP
       "Poverty": "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
       "Food Security": "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
       "Community": "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
+      "Extinction": "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
     };
     return colors[category] || "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300";
   };
