@@ -4,6 +4,14 @@ This is a full-stack article aggregation and news management application built w
 
 ## Recent Features Added (December 2025)
 
+- **Authors Page Filters** (COMPLETED - Dec 4, 2025): Filter authors by topic and publication
+  - Topic dropdown filters authors by category (Environment, Climate, Wildlife, etc.)
+  - Publication dropdown filters authors by source/publication they've written for
+  - Clear filters button to reset all filters
+  - Shows count of filtered results (e.g., "Showing 5 of 50 authors")
+  - Backend provides `sourceIds` array per author via SQL subquery
+  - Client-side filtering with useMemo for performance
+
 - **Extinction Category** (COMPLETED - Dec 3, 2025): New category for species extinction and biodiversity content
   - Added "Extinction" to available categories (Data Centers, Climate, Energy, Water, Public Lands, Environment, Extinction, Wildlife)
   - Automatic keyword detection: articles with "extinction" or "extinct" in title/summary/content are auto-tagged
