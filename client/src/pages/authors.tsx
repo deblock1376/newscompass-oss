@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, User, FileText, Tag } from "lucide-react";
+import { ArrowLeft, User, FileText, Tag, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Author, type Section } from "@shared/schema";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { type Author, type Section, type Source } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
 import ChatWidget from "@/components/chat-widget";
+import { useState, useMemo } from "react";
 
 const CATEGORY_COLORS: Record<string, string> = {
   "Environment": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -91,6 +93,9 @@ function AuthorCardSkeleton() {
 export default function AuthorsPage() {
   const { sectionSlug } = useParams<{ sectionSlug?: string }>();
   const isSection = !!sectionSlug;
+  
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedSource, setSelectedSource] = useState<string>("");
 
   const { data: section } = useQuery<Section>({
     queryKey: ["/api/sections/slug", sectionSlug],
@@ -114,8 +119,44 @@ export default function AuthorsPage() {
     },
   });
 
-  const authorsWithArticles = authors.filter(a => (a.articleCount ?? 0) > 0);
-  const authorsWithoutArticles = authors.filter(a => (a.articleCount ?? 0) === 0);
+  const { data: sources = [] } = useQuery<Source[]>({
+    queryKey: ["/api/sources"],
+  });
+
+  const availableCategories = useMemo(() => {
+    const categories = new Set<string>();
+    authors.forEach(author => {
+      (author.categories || []).forEach(cat => categories.add(cat));
+    });
+    return Array.from(categories).sort();
+  }, [authors]);
+
+  const availableSources = useMemo(() => {
+    return sources.filter(s => s.isActive).sort((a, b) => a.name.localeCompare(b.name));
+  }, [sources]);
+
+  const filteredAuthors = useMemo(() => {
+    return authors.filter(author => {
+      if (selectedCategory && !(author.categories || []).includes(selectedCategory)) {
+        return false;
+      }
+      const authorSources = (author as any).sourceIds as string[] | undefined;
+      if (selectedSource && authorSources && !authorSources.includes(selectedSource)) {
+        return false;
+      }
+      return true;
+    });
+  }, [authors, selectedCategory, selectedSource]);
+
+  const hasActiveFilters = selectedCategory || selectedSource;
+
+  const clearFilters = () => {
+    setSelectedCategory("");
+    setSelectedSource("");
+  };
+
+  const authorsWithArticles = filteredAuthors.filter(a => (a.articleCount ?? 0) > 0);
+  const authorsWithoutArticles = filteredAuthors.filter(a => (a.articleCount ?? 0) === 0);
 
   const pageTitle = isSection 
     ? `${section?.name || sectionSlug?.toUpperCase()} Authors`
@@ -160,6 +201,59 @@ export default function AuthorsPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
+        {/* Filters */}
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Filter className="h-4 w-4" />
+            <span>Filter by:</span>
+          </div>
+          
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger className="w-[180px]" data-testid="select-category-filter">
+              <SelectValue placeholder="Topic" />
+            </SelectTrigger>
+            <SelectContent>
+              {availableCategories.map(category => (
+                <SelectItem key={category} value={category} data-testid={`option-category-${category}`}>
+                  {category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedSource} onValueChange={setSelectedSource}>
+            <SelectTrigger className="w-[200px]" data-testid="select-source-filter">
+              <SelectValue placeholder="Publication" />
+            </SelectTrigger>
+            <SelectContent>
+              {availableSources.map(source => (
+                <SelectItem key={source.id} value={source.id} data-testid={`option-source-${source.id}`}>
+                  {source.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {hasActiveFilters && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={clearFilters}
+              className="text-muted-foreground hover:text-foreground"
+              data-testid="button-clear-filters"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Clear filters
+            </Button>
+          )}
+
+          {hasActiveFilters && (
+            <span className="text-sm text-muted-foreground ml-auto">
+              Showing {filteredAuthors.length} of {authors.length} authors
+            </span>
+          )}
+        </div>
+
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (

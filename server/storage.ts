@@ -12,8 +12,8 @@ export interface IStorage {
   getSourceName(sourceId: string | null): Promise<string>;
 
   // Authors
-  getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<Author[]>;
-  getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<Author[]>;
+  getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<(Author & { sourceIds?: string[] })[]>;
+  getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<(Author & { sourceIds?: string[] })[]>;
   getAuthor(id: string): Promise<Author | undefined>;
   getAuthorBySlug(slug: string): Promise<Author | undefined>;
   getAuthorByName(name: string): Promise<Author | undefined>;
@@ -116,7 +116,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Authors
-  async getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<Author[]> {
+  async getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<(Author & { sourceIds?: string[] })[]> {
     const limit = filters?.limit ?? 1000;
     const offset = filters?.offset ?? 0;
     
@@ -146,6 +146,10 @@ export class DatabaseStorage implements IStorage {
               )
             )
           ), 0)::int as "articleCount",
+          COALESCE(ARRAY(
+            SELECT DISTINCT art.source_id FROM articles art
+            WHERE art.author_id = a.id AND art.source_id IS NOT NULL
+          ), '{}') as "sourceIds",
           a.created_at as "createdAt",
           a.updated_at as "updatedAt"
         FROM authors a
@@ -167,10 +171,10 @@ export class DatabaseStorage implements IStorage {
         OFFSET ${offset}
       `);
       
-      return result.rows as Author[];
+      return result.rows as (Author & { sourceIds?: string[] })[];
     }
     
-    // Default: get all authors with article counts
+    // Default: get all authors with article counts and source IDs
     const result = await db.execute(sql`
       SELECT 
         a.id,
@@ -178,6 +182,10 @@ export class DatabaseStorage implements IStorage {
         a.slug,
         a.categories,
         COALESCE((SELECT COUNT(*) FROM articles WHERE author_id = a.id), 0)::int as "articleCount",
+        COALESCE(ARRAY(
+          SELECT DISTINCT source_id FROM articles 
+          WHERE author_id = a.id AND source_id IS NOT NULL
+        ), '{}') as "sourceIds",
         a.created_at as "createdAt",
         a.updated_at as "updatedAt"
       FROM authors a
@@ -186,10 +194,10 @@ export class DatabaseStorage implements IStorage {
       OFFSET ${offset}
     `);
     
-    return result.rows as Author[];
+    return result.rows as (Author & { sourceIds?: string[] })[];
   }
 
-  async getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<Author[]> {
+  async getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<(Author & { sourceIds?: string[] })[]> {
     const limit = filters?.limit ?? 1000;
     const offset = filters?.offset ?? 0;
     
@@ -209,6 +217,10 @@ export class DatabaseStorage implements IStorage {
             WHERE sec.slug = ${sectionSlug}
           )
         ), 0)::int as "articleCount",
+        COALESCE(ARRAY(
+          SELECT DISTINCT art.source_id FROM articles art
+          WHERE art.author_id = a.id AND art.source_id IS NOT NULL
+        ), '{}') as "sourceIds",
         a.created_at as "createdAt",
         a.updated_at as "updatedAt"
       FROM authors a
@@ -226,7 +238,7 @@ export class DatabaseStorage implements IStorage {
       OFFSET ${offset}
     `);
     
-    return result.rows as Author[];
+    return result.rows as (Author & { sourceIds?: string[] })[];
   }
 
   async getAuthor(id: string): Promise<Author | undefined> {
