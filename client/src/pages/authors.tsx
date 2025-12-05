@@ -422,7 +422,7 @@ export default function AuthorsPage() {
 
   const pageTitle = isSection 
     ? `${section?.name || sectionSlug?.toUpperCase()} Authors`
-    : "Newsroom Matchmaker";
+    : "Explore Collaborations";
   
   const pageDescription = isSection
     ? `Browse journalists and authors from ${section?.name || sectionSlug?.toUpperCase()}.`

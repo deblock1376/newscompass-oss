@@ -199,7 +199,7 @@ export default function Home() {
                   data-testid="button-collaborate"
                 >
                   <Users className="h-5 w-5 mr-2" />
-                  Find Collaboration Opportunities
+                  Find a Collaborator
                 </Button>
               </Link>
             </div>

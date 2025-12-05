@@ -125,8 +125,8 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 data-testid="button-newsroom-matchmaker"
               >
                 <Users className="h-4 w-4" />
-                <span className="hidden sm:inline">Newsroom Matchmaker</span>
-                <span className="sm:hidden">Match</span>
+                <span className="hidden sm:inline">Explore Collaborations</span>
+                <span className="sm:hidden">Collabs</span>
               </Button>
             </Link>
 
