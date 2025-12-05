@@ -39,40 +39,41 @@ interface SelectableAuthorCardProps {
 }
 
 function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSelect, sourceNames }: SelectableAuthorCardProps) {
-  const handleClick = (e: React.MouseEvent) => {
+  const handleCheckboxClick = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     onToggleSelect(author.id);
   };
 
-  const cardContent = (
-    <Card 
-      className={`h-full transition-all cursor-pointer ${
-        isSelected 
-          ? 'ring-2 ring-primary shadow-md bg-primary/5' 
-          : 'hover:shadow-md'
-      }`}
-      data-testid={`card-author-${author.id}`}
-      onClick={handleClick}
-    >
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 relative">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-              isSelected ? 'bg-primary text-primary-foreground' : 'bg-primary/10'
-            }`}>
-              {isSelected ? (
-                <CheckCircle2 className="h-6 w-6" />
-              ) : (
-                <User className="h-6 w-6 text-primary" />
-              )}
+  return (
+    <Link href={`/author/${author.slug}`}>
+      <Card 
+        className={`h-full transition-all cursor-pointer hover:shadow-md ${
+          isSelected ? 'ring-2 ring-primary shadow-md bg-primary/5' : ''
+        }`}
+        data-testid={`card-author-${author.id}`}
+      >
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <div 
+              className="flex-shrink-0 relative cursor-pointer"
+              onClick={handleCheckboxClick}
+              title={isSelected ? "Remove from selection" : "Add to collaboration analysis"}
+            >
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${
+                isSelected ? 'bg-primary text-primary-foreground' : 'bg-primary/10 hover:bg-primary/20'
+              }`}>
+                {isSelected ? (
+                  <CheckCircle2 className="h-6 w-6" />
+                ) : (
+                  <User className="h-6 w-6 text-primary" />
+                )}
+              </div>
             </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <Link href={`/author/${author.slug}`} onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-semibold text-lg truncate hover:text-primary hover:underline" data-testid={`text-author-name-${author.id}`}>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-lg truncate hover:text-primary" data-testid={`text-author-name-${author.id}`}>
                 {author.name}
               </h3>
-            </Link>
             <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
               <FileText className="h-4 w-4" />
               <span data-testid={`text-article-count-${author.id}`}>
@@ -120,9 +121,8 @@ function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSel
         </div>
       </CardContent>
     </Card>
+    </Link>
   );
-
-  return cardContent;
 }
 
 function AuthorCardSkeleton() {
@@ -509,7 +509,7 @@ export default function AuthorsPage() {
 
         <div className="mb-4 p-3 bg-muted/50 rounded-lg flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="h-4 w-4" />
-          <span>Click on authors to select them for AI collaboration analysis (2-5 authors)</span>
+          <span>Click author cards to view articles. Click the avatar icon to select authors for AI collaboration analysis (2-5 authors).</span>
         </div>
 
         {isLoading ? (
