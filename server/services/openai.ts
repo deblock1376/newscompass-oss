@@ -286,6 +286,123 @@ export async function categorizeArticle(
   }
 }
 
+export interface AuthorCollaborationOpportunity {
+  storyIdea: string;
+  rationale: string;
+  sharedTopics: string[];
+  complementaryExpertise: string;
+}
+
+export interface AuthorCollaborationResponse {
+  opportunities: AuthorCollaborationOpportunity[];
+  summary: string;
+  sharedThemes: string[];
+  authorSynopsis: { name: string; expertise: string }[];
+}
+
+/**
+ * Analyzes potential collaboration opportunities between selected authors
+ * based on their published work
+ */
+export async function analyzeAuthorCollaboration(authors: Array<{
+  name: string;
+  articles: Array<{
+    title: string;
+    summary: string | null;
+    categories: string[];
+  }>;
+}>): Promise<AuthorCollaborationResponse> {
+  if (authors.length < 2) {
+    return {
+      opportunities: [],
+      summary: "Please select at least two authors to analyze collaboration opportunities.",
+      sharedThemes: [],
+      authorSynopsis: []
+    };
+  }
+
+  const authorsForAnalysis = authors.map(author => ({
+    name: author.name,
+    articles: author.articles.slice(0, 10).map(a => ({
+      title: a.title,
+      summary: a.summary ? a.summary.substring(0, 200) : '',
+      categories: a.categories
+    }))
+  }));
+
+  const prompt = `Analyze the following authors and their recent articles to identify collaboration opportunities:
+
+${JSON.stringify(authorsForAnalysis, null, 2)}
+
+Based on their published work, identify:
+1. Story ideas that these authors could collaborate on together
+2. Shared themes and topics they both/all cover
+3. How their expertise complements each other
+4. Specific angles or investigations they could pursue together
+
+Respond in JSON format:
+{
+  "opportunities": [
+    {
+      "storyIdea": "Specific story idea they could work on together",
+      "rationale": "Why this collaboration makes sense",
+      "sharedTopics": ["topic1", "topic2"],
+      "complementaryExpertise": "How their different expertise would benefit this story"
+    }
+  ],
+  "summary": "Overall summary of the collaboration potential between these authors",
+  "sharedThemes": ["theme1", "theme2", "theme3"],
+  "authorSynopsis": [
+    { "name": "Author Name", "expertise": "Brief description of their beat/expertise" }
+  ]
+}`;
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2500,
+      messages: [
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      system: "You are an expert media consultant specializing in collaborative journalism. Analyze authors' work to find creative and impactful collaboration opportunities. Focus on practical story ideas and complementary expertise. Always respond with valid JSON."
+    });
+
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
+
+    return {
+      opportunities: Array.isArray(result.opportunities)
+        ? result.opportunities.map((opp: any) => ({
+            storyIdea: String(opp.storyIdea || 'Story idea not specified'),
+            rationale: String(opp.rationale || 'No rationale provided'),
+            sharedTopics: Array.isArray(opp.sharedTopics) ? opp.sharedTopics : [],
+            complementaryExpertise: String(opp.complementaryExpertise || '')
+          }))
+        : [],
+      summary: String(result.summary || 'Collaboration analysis completed.'),
+      sharedThemes: Array.isArray(result.sharedThemes) ? result.sharedThemes : [],
+      authorSynopsis: Array.isArray(result.authorSynopsis)
+        ? result.authorSynopsis.map((a: any) => ({
+            name: String(a.name || 'Unknown'),
+            expertise: String(a.expertise || '')
+          }))
+        : []
+    };
+
+  } catch (error) {
+    console.error('Error analyzing author collaboration with Anthropic:', error);
+    return {
+      opportunities: [],
+      summary: 'Author collaboration analysis unavailable at this time. Please try again later.',
+      sharedThemes: [],
+      authorSynopsis: []
+    };
+  }
+}
+
 export interface NewsletterResponse {
   newsletter: string;
   subject: string;

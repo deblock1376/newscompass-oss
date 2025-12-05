@@ -1,15 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, User, FileText, Tag, Filter, X } from "lucide-react";
+import { ArrowLeft, User, FileText, Tag, Filter, X, Users, Sparkles, Lightbulb, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { type Author, type Section, type Source } from "@shared/schema";
 import { Helmet } from "react-helmet-async";
 import ChatWidget from "@/components/chat-widget";
 import { useState, useMemo } from "react";
+import { apiRequest } from "@/lib/queryClient";
 
 const CATEGORY_COLORS: Record<string, string> = {
   "Environment": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -27,51 +30,79 @@ function getCategoryColor(category: string): string {
   return CATEGORY_COLORS[category] || "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
 }
 
-function AuthorCard({ author }: { author: Author }) {
-  return (
-    <Link href={`/author/${author.slug}`}>
-      <Card className="h-full hover:shadow-md transition-shadow cursor-pointer" data-testid={`card-author-${author.id}`}>
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="h-6 w-6 text-primary" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-lg truncate" data-testid={`text-author-name-${author.id}`}>
-                {author.name}
-              </h3>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-                <FileText className="h-4 w-4" />
-                <span data-testid={`text-article-count-${author.id}`}>
-                  {author.articleCount ?? 0} {(author.articleCount ?? 0) === 1 ? "article" : "articles"}
-                </span>
-              </div>
-              
-              {author.categories && author.categories.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {author.categories.slice(0, 3).map((category) => (
-                    <Badge 
-                      key={category}
-                      variant="secondary"
-                      className={`text-xs ${getCategoryColor(category)}`}
-                      data-testid={`badge-category-${author.id}-${category}`}
-                    >
-                      {category}
-                    </Badge>
-                  ))}
-                  {author.categories.length > 3 && (
-                    <Badge variant="outline" className="text-xs">
-                      +{author.categories.length - 3}
-                    </Badge>
-                  )}
-                </div>
+interface SelectableAuthorCardProps {
+  author: Author;
+  isSelected: boolean;
+  isSelectionMode: boolean;
+  onToggleSelect: (authorId: string) => void;
+}
+
+function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSelect }: SelectableAuthorCardProps) {
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    onToggleSelect(author.id);
+  };
+
+  const cardContent = (
+    <Card 
+      className={`h-full transition-all cursor-pointer ${
+        isSelected 
+          ? 'ring-2 ring-primary shadow-md bg-primary/5' 
+          : 'hover:shadow-md'
+      }`}
+      data-testid={`card-author-${author.id}`}
+      onClick={handleClick}
+    >
+      <CardContent className="p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex-shrink-0 relative">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+              isSelected ? 'bg-primary text-primary-foreground' : 'bg-primary/10'
+            }`}>
+              {isSelected ? (
+                <CheckCircle2 className="h-6 w-6" />
+              ) : (
+                <User className="h-6 w-6 text-primary" />
               )}
             </div>
           </div>
-        </CardContent>
-      </Card>
-    </Link>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-lg truncate" data-testid={`text-author-name-${author.id}`}>
+              {author.name}
+            </h3>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+              <FileText className="h-4 w-4" />
+              <span data-testid={`text-article-count-${author.id}`}>
+                {author.articleCount ?? 0} {(author.articleCount ?? 0) === 1 ? "article" : "articles"}
+              </span>
+            </div>
+            
+            {author.categories && author.categories.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {author.categories.slice(0, 3).map((category) => (
+                  <Badge 
+                    key={category}
+                    variant="secondary"
+                    className={`text-xs ${getCategoryColor(category)}`}
+                    data-testid={`badge-category-${author.id}-${category}`}
+                  >
+                    {category}
+                  </Badge>
+                ))}
+                {author.categories.length > 3 && (
+                  <Badge variant="outline" className="text-xs">
+                    +{author.categories.length - 3}
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
+
+  return cardContent;
 }
 
 function AuthorCardSkeleton() {
@@ -90,12 +121,152 @@ function AuthorCardSkeleton() {
   );
 }
 
+interface CollaborationAnalysis {
+  opportunities: Array<{
+    storyIdea: string;
+    rationale: string;
+    sharedTopics: string[];
+    complementaryExpertise: string;
+  }>;
+  summary: string;
+  sharedThemes: string[];
+  authorSynopsis: Array<{ name: string; expertise: string }>;
+}
+
+interface CollaborationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  analysis: CollaborationAnalysis | null;
+  isLoading: boolean;
+  error: string | null;
+  selectedAuthors: Author[];
+  onRetry: () => void;
+}
+
+function CollaborationModal({ isOpen, onClose, analysis, isLoading, error, selectedAuthors, onRetry }: CollaborationModalProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            Collaboration Analysis
+          </DialogTitle>
+          <DialogDescription>
+            AI-powered analysis of collaboration opportunities between{" "}
+            {selectedAuthors.map(a => a.name).join(", ")}
+          </DialogDescription>
+        </DialogHeader>
+
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Analyzing author collaboration potential...</p>
+            <p className="text-sm text-muted-foreground mt-1">This may take a few moments</p>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-12">
+            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+              <X className="h-6 w-6 text-destructive" />
+            </div>
+            <p className="text-muted-foreground text-center mb-4">{error}</p>
+            <Button variant="outline" onClick={onRetry}>
+              Try Again
+            </Button>
+          </div>
+        ) : analysis ? (
+          <div className="space-y-6">
+            <div className="bg-primary/5 rounded-lg p-4">
+              <h3 className="font-semibold mb-2">Summary</h3>
+              <p className="text-sm text-muted-foreground">{analysis.summary}</p>
+            </div>
+
+            {analysis.authorSynopsis.length > 0 && (
+              <div>
+                <h3 className="font-semibold mb-3 flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  Author Expertise
+                </h3>
+                <div className="grid gap-2">
+                  {analysis.authorSynopsis.map((author, idx) => (
+                    <div key={idx} className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <User className="h-4 w-4 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{author.name}</p>
+                        <p className="text-sm text-muted-foreground">{author.expertise}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {analysis.sharedThemes.length > 0 && (
+              <div>
+                <h3 className="font-semibold mb-3">Shared Themes</h3>
+                <div className="flex flex-wrap gap-2">
+                  {analysis.sharedThemes.map((theme, idx) => (
+                    <Badge key={idx} variant="secondary">{theme}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {analysis.opportunities.length > 0 && (
+              <div>
+                <h3 className="font-semibold mb-3 flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4" />
+                  Story Ideas ({analysis.opportunities.length})
+                </h3>
+                <div className="space-y-4">
+                  {analysis.opportunities.map((opp, idx) => (
+                    <Card key={idx} className="border-l-4 border-l-primary">
+                      <CardContent className="p-4">
+                        <h4 className="font-medium mb-2">{opp.storyIdea}</h4>
+                        <p className="text-sm text-muted-foreground mb-3">{opp.rationale}</p>
+                        
+                        {opp.sharedTopics.length > 0 && (
+                          <div className="mb-2">
+                            <span className="text-xs font-medium text-muted-foreground">Topics: </span>
+                            {opp.sharedTopics.map((topic, i) => (
+                              <Badge key={i} variant="outline" className="text-xs mr-1">{topic}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {opp.complementaryExpertise && (
+                          <p className="text-xs text-muted-foreground italic">
+                            {opp.complementaryExpertise}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            No analysis available
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AuthorsPage() {
   const { sectionSlug } = useParams<{ sectionSlug?: string }>();
   const isSection = !!sectionSlug;
   
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedSource, setSelectedSource] = useState<string>("");
+  const [selectedAuthorIds, setSelectedAuthorIds] = useState<Set<string>>(new Set());
+  const [isCollaborationModalOpen, setIsCollaborationModalOpen] = useState(false);
+  const [collaborationAnalysis, setCollaborationAnalysis] = useState<CollaborationAnalysis | null>(null);
 
   const { data: section } = useQuery<Section>({
     queryKey: ["/api/sections/slug", sectionSlug],
@@ -128,6 +299,27 @@ export default function AuthorsPage() {
     },
   });
 
+  const [collaborationError, setCollaborationError] = useState<string | null>(null);
+  
+  const collaborationMutation = useMutation({
+    mutationFn: async (authorIds: string[]) => {
+      const response = await apiRequest("POST", "/api/authors/analyze-collaboration", { authorIds });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || "Failed to analyze collaboration");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setCollaborationError(null);
+      setCollaborationAnalysis(data);
+    },
+    onError: (error: Error) => {
+      setCollaborationError(error.message);
+      console.error("Collaboration analysis error:", error);
+    }
+  });
+
   const availableCategories = [
     "Data Centers",
     "Climate",
@@ -157,11 +349,39 @@ export default function AuthorsPage() {
   }, [authors, selectedCategory, selectedSource]);
 
   const hasActiveFilters = selectedCategory || selectedSource;
+  const isSelectionMode = selectedAuthorIds.size > 0;
 
   const clearFilters = () => {
     setSelectedCategory("");
     setSelectedSource("");
   };
+
+  const toggleAuthorSelection = (authorId: string) => {
+    setSelectedAuthorIds(prev => {
+      const next = new Set(prev);
+      if (next.has(authorId)) {
+        next.delete(authorId);
+      } else if (next.size < 5) {
+        next.add(authorId);
+      }
+      return next;
+    });
+  };
+
+  const clearSelection = () => {
+    setSelectedAuthorIds(new Set());
+  };
+
+  const handleAnalyzeCollaboration = () => {
+    if (selectedAuthorIds.size >= 2) {
+      setCollaborationAnalysis(null);
+      setCollaborationError(null);
+      setIsCollaborationModalOpen(true);
+      collaborationMutation.mutate(Array.from(selectedAuthorIds));
+    }
+  };
+
+  const selectedAuthors = authors.filter(a => selectedAuthorIds.has(a.id));
 
   const authorsWithArticles = filteredAuthors.filter(a => (a.articleCount ?? 0) > 0);
   const authorsWithoutArticles = filteredAuthors.filter(a => (a.articleCount ?? 0) === 0);
@@ -209,7 +429,6 @@ export default function AuthorsPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
-        {/* Filters */}
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Filter className="h-4 w-4" />
@@ -262,6 +481,11 @@ export default function AuthorsPage() {
           )}
         </div>
 
+        <div className="mb-4 p-3 bg-muted/50 rounded-lg flex items-center gap-2 text-sm text-muted-foreground">
+          <Users className="h-4 w-4" />
+          <span>Click on authors to select them for AI collaboration analysis (2-5 authors)</span>
+        </div>
+
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -286,7 +510,13 @@ export default function AuthorsPage() {
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {authorsWithArticles.map((author) => (
-                    <AuthorCard key={author.id} author={author} />
+                    <SelectableAuthorCard
+                      key={author.id}
+                      author={author}
+                      isSelected={selectedAuthorIds.has(author.id)}
+                      isSelectionMode={isSelectionMode}
+                      onToggleSelect={toggleAuthorSelection}
+                    />
                   ))}
                 </div>
               </div>
@@ -299,7 +529,13 @@ export default function AuthorsPage() {
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-60">
                   {authorsWithoutArticles.map((author) => (
-                    <AuthorCard key={author.id} author={author} />
+                    <SelectableAuthorCard
+                      key={author.id}
+                      author={author}
+                      isSelected={selectedAuthorIds.has(author.id)}
+                      isSelectionMode={isSelectionMode}
+                      onToggleSelect={toggleAuthorSelection}
+                    />
                   ))}
                 </div>
               </div>
@@ -307,6 +543,58 @@ export default function AuthorsPage() {
           </>
         )}
       </div>
+
+      {isSelectionMode && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+          <div className="bg-background border shadow-lg rounded-full px-4 py-2 flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary" className="rounded-full">
+                {selectedAuthorIds.size} selected
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                {selectedAuthorIds.size < 2 && "(select at least 2)"}
+                {selectedAuthorIds.size === 5 && "(max reached)"}
+              </span>
+            </div>
+            
+            <div className="h-6 w-px bg-border" />
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearSelection}
+              data-testid="button-clear-selection"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Clear
+            </Button>
+            
+            <Button
+              size="sm"
+              onClick={handleAnalyzeCollaboration}
+              disabled={selectedAuthorIds.size < 2 || collaborationMutation.isPending}
+              data-testid="button-analyze-collaboration"
+            >
+              {collaborationMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4 mr-1" />
+              )}
+              Analyze Collaboration
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <CollaborationModal
+        isOpen={isCollaborationModalOpen}
+        onClose={() => setIsCollaborationModalOpen(false)}
+        analysis={collaborationAnalysis}
+        isLoading={collaborationMutation.isPending}
+        error={collaborationError}
+        selectedAuthors={selectedAuthors}
+        onRetry={handleAnalyzeCollaboration}
+      />
       
       <ChatWidget />
     </div>

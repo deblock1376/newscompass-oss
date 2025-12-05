@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles, analyzeCollaboration, generateNewsletter } from "./services/openai";
+import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -856,6 +856,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(articles);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch author articles" });
+    }
+  });
+
+  app.post("/api/authors/analyze-collaboration", async (req, res) => {
+    try {
+      const { authorIds } = req.body;
+      
+      if (!Array.isArray(authorIds) || authorIds.length < 2) {
+        return res.status(400).json({ message: "Please select at least 2 authors to analyze collaboration opportunities" });
+      }
+      
+      if (authorIds.length > 5) {
+        return res.status(400).json({ message: "Please select no more than 5 authors at a time" });
+      }
+      
+      const authorsWithArticles = await Promise.all(
+        authorIds.map(async (authorId: string) => {
+          const author = await storage.getAuthor(authorId);
+          if (!author) return null;
+          
+          const articles = await storage.getAuthorArticles(authorId, { limit: 10 });
+          
+          if (articles.length === 0) {
+            return {
+              name: author.name,
+              articles: []
+            };
+          }
+          
+          return {
+            name: author.name,
+            articles: articles.map(a => ({
+              title: a.title,
+              summary: a.summary ? a.summary.substring(0, 300) : null,
+              categories: a.categories || []
+            }))
+          };
+        })
+      );
+      
+      const validAuthors = authorsWithArticles.filter(a => a !== null);
+      
+      if (validAuthors.length < 2) {
+        return res.status(400).json({ message: "Could not find the selected authors" });
+      }
+      
+      const authorsWithContent = validAuthors.filter(a => a!.articles.length > 0);
+      if (authorsWithContent.length < 2) {
+        return res.status(400).json({ message: "At least 2 selected authors need to have published articles for analysis" });
+      }
+      
+      const analysis = await analyzeAuthorCollaboration(validAuthors as any);
+      res.json(analysis);
+      
+    } catch (error) {
+      console.error("Error analyzing author collaboration:", error);
+      res.status(500).json({ message: "Unable to analyze collaboration at this time. Please try again." });
     }
   });
 
