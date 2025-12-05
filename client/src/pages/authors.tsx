@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, User, FileText, Tag, Filter, X, Users, Sparkles, Lightbulb, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, User, FileText, Tag, Filter, X, Users, Sparkles, Lightbulb, CheckCircle2, Loader2, Square, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,17 +56,25 @@ function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSel
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
             <div 
-              className="flex-shrink-0 relative cursor-pointer"
+              className="flex-shrink-0 relative cursor-pointer group"
               onClick={handleCheckboxClick}
-              title={isSelected ? "Remove from selection" : "Add to collaboration analysis"}
+              title={isSelected ? "Remove from selection" : "Select for collaboration analysis"}
+              data-testid={`checkbox-author-${author.id}`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${
-                isSelected ? 'bg-primary text-primary-foreground' : 'bg-primary/10 hover:bg-primary/20'
+                isSelected ? 'bg-primary/20 ring-2 ring-primary' : 'bg-primary/10 group-hover:bg-primary/20'
+              }`}>
+                <User className={`h-6 w-6 ${isSelected ? 'text-primary' : 'text-primary'}`} />
+              </div>
+              <div className={`absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                isSelected 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-background border-2 border-muted-foreground/30 group-hover:border-primary'
               }`}>
                 {isSelected ? (
-                  <CheckCircle2 className="h-6 w-6" />
+                  <CheckSquare className="h-3 w-3" />
                 ) : (
-                  <User className="h-6 w-6 text-primary" />
+                  <Square className="h-3 w-3 text-muted-foreground/50 group-hover:text-primary" />
                 )}
               </div>
             </div>
