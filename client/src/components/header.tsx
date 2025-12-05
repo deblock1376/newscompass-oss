@@ -1,4 +1,4 @@
-import { Bell, Leaf, Clock, ChevronDown } from "lucide-react";
+import { Bell, Leaf, Clock, ChevronDown, Users } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
@@ -116,6 +116,19 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Link href="/authors">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2 border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
+                data-testid="button-newsroom-matchmaker"
+              >
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline">Newsroom Matchmaker</span>
+                <span className="sm:hidden">Match</span>
+              </Button>
+            </Link>
 
             {lastUpdated && (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">

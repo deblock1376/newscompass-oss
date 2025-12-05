@@ -422,15 +422,15 @@ export default function AuthorsPage() {
 
   const pageTitle = isSection 
     ? `${section?.name || sectionSlug?.toUpperCase()} Authors`
-    : "Authors";
+    : "Newsroom Matchmaker";
   
   const pageDescription = isSection
     ? `Browse journalists and authors from ${section?.name || sectionSlug?.toUpperCase()}.`
-    : "Browse journalists and authors covering environmental news from nonprofit newsrooms.";
+    : "Discover collaboration opportunities between journalists. Select authors to get AI-powered story ideas based on shared expertise and complementary beats.";
 
   const subtitleText = isSection
     ? `${authors.length} journalists from ${section?.name || sectionSlug?.toUpperCase()}`
-    : `${authors.length} journalists covering environmental news`;
+    : `${authors.length} journalists from nonprofit newsrooms`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -439,7 +439,7 @@ export default function AuthorsPage() {
         <meta name="description" content={pageDescription} />
       </Helmet>
 
-      <div className="border-b bg-card">
+      <div className="border-b bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30">
         <div className="max-w-6xl mx-auto p-4">
           <Link href="/">
             <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home">
@@ -448,17 +448,32 @@ export default function AuthorsPage() {
             </Button>
           </Link>
           
-          <div className="flex items-center gap-3">
-            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="h-6 w-6 text-primary" />
+          <div className="flex items-start gap-4 mb-4">
+            <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-green-600 to-emerald-500 flex items-center justify-center shadow-lg">
+              <Sparkles className="h-7 w-7 text-white" />
             </div>
-            <div>
-              <h1 className="text-3xl font-bold" data-testid="text-page-title">{pageTitle}</h1>
+            <div className="flex-1">
+              <h1 className="text-3xl font-bold mb-1" data-testid="text-page-title">{pageTitle}</h1>
               <p className="text-muted-foreground">
                 {isLoading ? "Loading..." : subtitleText}
               </p>
             </div>
           </div>
+
+          {!isSection && (
+            <div className="bg-white/70 dark:bg-background/70 rounded-lg p-4 border border-green-200 dark:border-green-800">
+              <div className="flex items-start gap-3">
+                <Lightbulb className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-foreground mb-1">Find your next collaboration partner</p>
+                  <p className="text-sm text-muted-foreground">
+                    Select 2-5 journalists to discover AI-powered story ideas based on their shared expertise, 
+                    complementary beats, and potential partnership opportunities.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -515,9 +530,9 @@ export default function AuthorsPage() {
           )}
         </div>
 
-        <div className="mb-4 p-3 bg-muted/50 rounded-lg flex items-center gap-2 text-sm text-muted-foreground">
-          <Users className="h-4 w-4" />
-          <span>Click author cards to view articles. Click the avatar icon to select authors for AI collaboration analysis (2-5 authors).</span>
+        <div className="mb-4 p-2 bg-muted/30 rounded-lg flex items-center gap-2 text-xs text-muted-foreground">
+          <Users className="h-3.5 w-3.5" />
+          <span>Tip: Click cards to view articles, or click the checkbox to select for matchmaking.</span>
         </div>
 
         {isLoading ? (
