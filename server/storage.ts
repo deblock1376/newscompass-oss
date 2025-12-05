@@ -2,6 +2,19 @@ import { type Source, type InsertSource, type Author, type InsertAuthor, type Ar
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
+// Helper to parse PostgreSQL array strings like "{foo,bar}" into JS arrays
+function parsePgArray(value: any): string[] {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
+    const inner = value.slice(1, -1);
+    if (inner === '') return [];
+    return inner.split(',').map(s => s.trim());
+  }
+  return [];
+}
+
 export interface IStorage {
   // Sources
   getSources(): Promise<Source[]>;
@@ -171,7 +184,11 @@ export class DatabaseStorage implements IStorage {
         OFFSET ${offset}
       `);
       
-      return result.rows as (Author & { sourceIds?: string[] })[];
+      return (result.rows as any[]).map(row => ({
+        ...row,
+        categories: parsePgArray(row.categories),
+        sourceIds: parsePgArray(row.sourceIds),
+      })) as (Author & { sourceIds?: string[] })[];
     }
     
     // Default: get all authors with article counts and source IDs
@@ -194,7 +211,11 @@ export class DatabaseStorage implements IStorage {
       OFFSET ${offset}
     `);
     
-    return result.rows as (Author & { sourceIds?: string[] })[];
+    return (result.rows as any[]).map(row => ({
+      ...row,
+      categories: parsePgArray(row.categories),
+      sourceIds: parsePgArray(row.sourceIds),
+    })) as (Author & { sourceIds?: string[] })[];
   }
 
   async getAuthorsBySection(sectionSlug: string, filters?: { limit?: number; offset?: number }): Promise<(Author & { sourceIds?: string[] })[]> {
@@ -238,7 +259,11 @@ export class DatabaseStorage implements IStorage {
       OFFSET ${offset}
     `);
     
-    return result.rows as (Author & { sourceIds?: string[] })[];
+    return (result.rows as any[]).map(row => ({
+      ...row,
+      categories: parsePgArray(row.categories),
+      sourceIds: parsePgArray(row.sourceIds),
+    })) as (Author & { sourceIds?: string[] })[];
   }
 
   async getAuthor(id: string): Promise<Author | undefined> {
