@@ -120,16 +120,24 @@ export default function AuthorsPage() {
   });
 
   const { data: sources = [] } = useQuery<Source[]>({
-    queryKey: ["/api/sources"],
+    queryKey: ["/api/sources", { excludeHidden: true }],
+    queryFn: async () => {
+      const response = await fetch("/api/sources?excludeHidden=true");
+      if (!response.ok) throw new Error("Failed to fetch sources");
+      return response.json();
+    },
   });
 
-  const availableCategories = useMemo(() => {
-    const categories = new Set<string>();
-    authors.forEach(author => {
-      (author.categories || []).forEach(cat => categories.add(cat));
-    });
-    return Array.from(categories).sort();
-  }, [authors]);
+  const availableCategories = [
+    "Data Centers",
+    "Climate",
+    "Energy",
+    "Water",
+    "Public Lands",
+    "Environment",
+    "Wildlife",
+    "Extinction"
+  ];
 
   const availableSources = useMemo(() => {
     return sources.filter(s => s.isActive).sort((a, b) => a.name.localeCompare(b.name));

@@ -18,7 +18,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sources routes
   app.get("/api/sources", async (req, res) => {
     try {
-      const sources = await storage.getSources();
+      const excludeHidden = req.query.excludeHidden === 'true';
+      let sources = await storage.getSources();
+      
+      if (excludeHidden) {
+        // Filter out sources that only belong to hidden sections
+        const allSections = await storage.getSections();
+        const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+        
+        const filteredSources: typeof sources = [];
+        for (const source of sources) {
+          const sourceSections = await storage.getSectionsBySource(source.id);
+          
+          if (sourceSections.length === 0) {
+            // Source not assigned to any section - include it
+            filteredSources.push(source);
+          } else {
+            // Check if source has at least one non-hidden section
+            const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+            if (hasNonHiddenSection) {
+              filteredSources.push(source);
+            }
+          }
+        }
+        sources = filteredSources;
+      }
+      
       res.json(sources);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch sources" });
