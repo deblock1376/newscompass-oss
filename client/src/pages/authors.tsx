@@ -68,9 +68,11 @@ function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSel
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-lg truncate" data-testid={`text-author-name-${author.id}`}>
-              {author.name}
-            </h3>
+            <Link href={`/author/${author.slug}`} onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-semibold text-lg truncate hover:text-primary hover:underline" data-testid={`text-author-name-${author.id}`}>
+                {author.name}
+              </h3>
+            </Link>
             <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
               <FileText className="h-4 w-4" />
               <span data-testid={`text-article-count-${author.id}`}>
