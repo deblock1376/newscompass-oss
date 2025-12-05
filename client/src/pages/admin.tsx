@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X, Users } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { formatDistanceToNow, format } from "date-fns";
@@ -236,6 +236,26 @@ export default function AdminPage() {
       toast({
         title: "Error",
         description: "Failed to delete source",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateAuthorCategoriesMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/update-author-categories");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Success",
+        description: data.message || "Author categories updated",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update author categories",
         variant: "destructive",
       });
     },
@@ -991,13 +1011,24 @@ export default function AdminPage() {
                     Add, edit, or delete news sources. Only active sources will be scraped.
                   </p>
                 </div>
-                <Button
-                  onClick={() => setIsSourceManagerOpen(true)}
-                  data-testid="button-add-source"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Source
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => updateAuthorCategoriesMutation.mutate()}
+                    disabled={updateAuthorCategoriesMutation.isPending}
+                    data-testid="button-update-author-categories"
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    {updateAuthorCategoriesMutation.isPending ? "Updating..." : "Update Author Topics"}
+                  </Button>
+                  <Button
+                    onClick={() => setIsSourceManagerOpen(true)}
+                    data-testid="button-add-source"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Source
+                  </Button>
+                </div>
               </div>
             </div>
 

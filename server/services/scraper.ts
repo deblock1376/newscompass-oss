@@ -57,6 +57,7 @@ export class ArticleScraper {
       const existingUrls = new Set(existingArticles.map(a => a.sourceUrl));
       
       let newArticleCount = 0;
+      const authorsWithNewArticles = new Set<string>();
       
       for (const item of feed.items.slice(0, 10)) { // Limit to 10 most recent articles per scrape
         const articleUrl = item.link || item.guid;
@@ -75,10 +76,26 @@ export class ArticleScraper {
         if (article) {
           await storage.createArticle(article);
           newArticleCount++;
+          
+          // Track authors who got new articles
+          if (article.authorId) {
+            authorsWithNewArticles.add(article.authorId);
+          }
         }
       }
       
       console.log(`Added ${newArticleCount} new articles from ${source.name}`);
+      
+      // Update categories for authors who got new articles
+      const authorsToUpdate = Array.from(authorsWithNewArticles);
+      for (const authorId of authorsToUpdate) {
+        try {
+          await storage.updateAuthorCategories(authorId);
+          console.log(`Updated categories for author ${authorId}`);
+        } catch (error) {
+          console.error(`Failed to update categories for author ${authorId}:`, error);
+        }
+      }
       
     } catch (error) {
       console.error(`Error parsing RSS feed for ${source.name}:`, error);

@@ -799,6 +799,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin route to update all author categories from their articles
+  app.post("/api/admin/update-author-categories", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const authors = await storage.getAuthors({ excludeHiddenSections: false });
+      let updated = 0;
+      
+      for (const author of authors) {
+        await storage.updateAuthorCategories(author.id);
+        updated++;
+      }
+      
+      res.json({ success: true, message: `Updated categories for ${updated} authors` });
+    } catch (error) {
+      console.error("Error updating author categories:", error);
+      res.status(500).json({ message: "Failed to update author categories" });
+    }
+  });
+
   // Authors routes
   app.get("/api/authors", async (req, res) => {
     try {
