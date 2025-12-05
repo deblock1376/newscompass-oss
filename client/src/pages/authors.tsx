@@ -35,9 +35,10 @@ interface SelectableAuthorCardProps {
   isSelected: boolean;
   isSelectionMode: boolean;
   onToggleSelect: (authorId: string) => void;
+  sourceNames: Map<string, string>;
 }
 
-function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSelect }: SelectableAuthorCardProps) {
+function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSelect, sourceNames }: SelectableAuthorCardProps) {
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     onToggleSelect(author.id);
@@ -76,6 +77,23 @@ function SelectableAuthorCard({ author, isSelected, isSelectionMode, onToggleSel
                 {author.articleCount ?? 0} {(author.articleCount ?? 0) === 1 ? "article" : "articles"}
               </span>
             </div>
+            
+            {(() => {
+              const authorSourceIds = (author as any).sourceIds as string[] | undefined;
+              const publicationNames = authorSourceIds
+                ?.map(id => sourceNames.get(id))
+                .filter(Boolean) as string[] | undefined;
+              
+              if (publicationNames && publicationNames.length > 0) {
+                return (
+                  <div className="text-sm text-muted-foreground mt-1 truncate" data-testid={`text-publication-${author.id}`}>
+                    {publicationNames.slice(0, 2).join(", ")}
+                    {publicationNames.length > 2 && ` +${publicationNames.length - 2}`}
+                  </div>
+                );
+              }
+              return null;
+            })()}
             
             {author.categories && author.categories.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
@@ -335,6 +353,12 @@ export default function AuthorsPage() {
     return sources.filter(s => s.isActive).sort((a, b) => a.name.localeCompare(b.name));
   }, [sources]);
 
+  const sourceNames = useMemo(() => {
+    const map = new Map<string, string>();
+    sources.forEach(s => map.set(s.id, s.name));
+    return map;
+  }, [sources]);
+
   const filteredAuthors = useMemo(() => {
     return authors.filter(author => {
       if (selectedCategory && !(author.categories || []).includes(selectedCategory)) {
@@ -516,6 +540,7 @@ export default function AuthorsPage() {
                       isSelected={selectedAuthorIds.has(author.id)}
                       isSelectionMode={isSelectionMode}
                       onToggleSelect={toggleAuthorSelection}
+                      sourceNames={sourceNames}
                     />
                   ))}
                 </div>
@@ -535,6 +560,7 @@ export default function AuthorsPage() {
                       isSelected={selectedAuthorIds.has(author.id)}
                       isSelectionMode={isSelectionMode}
                       onToggleSelect={toggleAuthorSelection}
+                      sourceNames={sourceNames}
                     />
                   ))}
                 </div>
