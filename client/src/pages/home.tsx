@@ -137,7 +137,7 @@ export default function Home() {
             </div>
             
             {/* Source Filter Dropdown & View Toggle */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Select
                 value={selectedSources.length === 1 ? selectedSources[0] : "all"}
                 onValueChange={(value) => {
@@ -193,13 +193,14 @@ export default function Home() {
               </div>
               
               {/* Blue CTA Button per spec */}
-              <Link href="/collaborate">
+              <Link href="/authors">
                 <Button
-                  className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-semibold px-7 py-3 rounded-lg shadow-md whitespace-nowrap"
+                  className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-semibold px-4 sm:px-7 py-2 sm:py-3 rounded-lg shadow-md whitespace-nowrap text-sm sm:text-base"
                   data-testid="button-collaborate"
                 >
-                  <Users className="h-5 w-5 mr-2" />
-                  Find a Collaborator
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">Find a Collaborator</span>
+                  <span className="sm:hidden">Collaborate</span>
                 </Button>
               </Link>
             </div>

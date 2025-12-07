@@ -57,7 +57,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
           <div className="flex-1"></div>
 
           {/* Action Buttons */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -131,7 +131,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
             </Link>
 
             {lastUpdated && (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">
+              <div className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">
                 <Clock className="h-3.5 w-3.5" />
                 <span>Updated {formatDistanceToNow(lastUpdated, { addSuffix: true })}</span>
               </div>

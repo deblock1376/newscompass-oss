@@ -190,7 +190,7 @@ export default function ArticleGrid({
       {/* Hero Section with Featured Article */}
       <div className="relative mb-16 rounded-xl overflow-hidden" data-testid="hero-section">
         {featuredArticle.imageUrl ? (
-          <div className="relative aspect-[16/9] max-h-[500px]">
+          <div className="relative aspect-[4/3] sm:aspect-[16/9] min-h-[280px] sm:min-h-0 sm:max-h-[500px]">
             <img 
               src={featuredArticle.imageUrl}
               alt={featuredArticle.title}
