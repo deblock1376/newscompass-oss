@@ -411,6 +411,8 @@ export interface NewsletterResponse {
 
 /**
  * Generates a NewsCompass newsletter from main feed articles
+ * @param articles - Array of articles to include in the newsletter
+ * @param category - Optional category to focus the newsletter on (e.g., "Wildlife", "Data Centers")
  */
 export async function generateNewsletter(articles: Array<{
   id: string;
@@ -421,12 +423,16 @@ export async function generateNewsletter(articles: Array<{
   sourceName: string;
   sourceUrl?: string;
   categories: string[];
-}>): Promise<NewsletterResponse> {
+}>, category?: string): Promise<NewsletterResponse> {
+  const categoryLabel = category ? ` ${category}` : '';
+  const defaultSubject = category ? `NewsCompass ${category} Weekly` : "NewsCompass Weekly";
+  const defaultPreview = category ? `This week in ${category.toLowerCase()} news` : "This week in environmental news";
+  
   if (articles.length === 0) {
     return {
-      newsletter: "No articles available for newsletter generation.",
-      subject: "NewsCompass Weekly",
-      previewText: "This week in environmental news"
+      newsletter: `No${categoryLabel} articles available for newsletter generation.`,
+      subject: defaultSubject,
+      previewText: defaultPreview
     };
   }
 
@@ -441,9 +447,19 @@ export async function generateNewsletter(articles: Array<{
 
   // Fetch prompt from database with fallback to default
   const promptTemplate = await storage.getPrompt('newsletter');
-  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+  let prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+  
+  // Add category-specific instructions if a category is specified
+  if (category) {
+    const categoryInstructions = `\n\nIMPORTANT: This is a ${category}-focused newsletter. Focus the narrative, subject line, and preview text specifically on ${category} coverage. The subject line should include "${category}" and the content should emphasize ${category}-related themes and developments.`;
+    prompt = prompt + categoryInstructions;
+  }
 
   try {
+    const systemPrompt = category 
+      ? `You are the editor of NewsCompass, crafting an engaging weekly newsletter focused specifically on ${category} journalism. Write in a warm, accessible tone. Always respond with valid JSON.`
+      : "You are the editor of NewsCompass, crafting an engaging weekly newsletter about environmental journalism. Write in a warm, accessible tone. Always respond with valid JSON.";
+    
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-20250514",
       max_tokens: 3000,
@@ -453,7 +469,7 @@ export async function generateNewsletter(articles: Array<{
           content: prompt
         }
       ],
-      system: "You are the editor of NewsCompass, crafting an engaging weekly newsletter about environmental journalism. Write in a warm, accessible tone. Always respond with valid JSON."
+      system: systemPrompt
     });
 
     const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
@@ -461,8 +477,8 @@ export async function generateNewsletter(articles: Array<{
 
     return {
       newsletter: typeof result.newsletter === 'string' ? result.newsletter : 'Newsletter generation failed.',
-      subject: typeof result.subject === 'string' ? result.subject : 'NewsCompass Weekly',
-      previewText: typeof result.previewText === 'string' ? result.previewText : 'This week in environmental news'
+      subject: typeof result.subject === 'string' ? result.subject : defaultSubject,
+      previewText: typeof result.previewText === 'string' ? result.previewText : defaultPreview
     };
 
   } catch (error) {
@@ -470,8 +486,8 @@ export async function generateNewsletter(articles: Array<{
     
     return {
       newsletter: 'Newsletter generation unavailable at this time. Please try again later.',
-      subject: 'NewsCompass Weekly',
-      previewText: 'This week in environmental news'
+      subject: defaultSubject,
+      previewText: defaultPreview
     };
   }
 }

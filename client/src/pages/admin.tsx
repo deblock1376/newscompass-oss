@@ -47,6 +47,7 @@ export default function AdminPage() {
   const [copiedNewsletter, setCopiedNewsletter] = useState(false);
   const [editingTitleArticleId, setEditingTitleArticleId] = useState<string | null>(null);
   const [editedTitleValue, setEditedTitleValue] = useState("");
+  const [newsletterCategory, setNewsletterCategory] = useState<string>("");
   const { toast } = useToast();
 
   // Available categories
@@ -187,8 +188,10 @@ export default function AdminPage() {
   });
 
   const newsletterMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/admin/newsletter");
+    mutationFn: async (category?: string) => {
+      // Only include category in the payload if it's a valid non-empty value (not "all" or empty)
+      const payload = category && category !== "all" ? { category } : {};
+      const response = await apiRequest("POST", "/api/admin/newsletter", payload);
       return response.json();
     },
     onSuccess: (data) => {
@@ -196,7 +199,7 @@ export default function AdminPage() {
       setIsNewsletterOpen(true);
       toast({
         title: "Newsletter Generated",
-        description: "Your newsletter is ready to copy",
+        description: newsletterCategory ? `Your ${newsletterCategory} newsletter is ready` : "Your newsletter is ready to copy",
       });
     },
     onError: () => {
@@ -640,16 +643,31 @@ export default function AdminPage() {
                 <RefreshCcw className={`h-4 w-4 mr-2 ${scrapeMutation.isPending ? 'animate-spin' : ''}`} />
                 {scrapeMutation.isPending ? "Gathering..." : "Gather"}
               </Button>
-              <Button
-                variant="outline"
-                className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700"
-                onClick={() => newsletterMutation.mutate()}
-                disabled={newsletterMutation.isPending}
-                data-testid="button-newsletter"
-              >
-                <Mail className={`h-4 w-4 mr-2 ${newsletterMutation.isPending ? 'animate-pulse' : ''}`} />
-                {newsletterMutation.isPending ? "Generating..." : "Newsletter"}
-              </Button>
+              <div className="flex items-center gap-1">
+                <Select value={newsletterCategory} onValueChange={setNewsletterCategory}>
+                  <SelectTrigger className="w-[140px] h-9" data-testid="select-newsletter-category">
+                    <SelectValue placeholder="All Categories" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {AVAILABLE_CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat} data-testid={`newsletter-category-${cat.toLowerCase().replace(/\s+/g, '-')}`}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700"
+                  onClick={() => newsletterMutation.mutate(newsletterCategory && newsletterCategory !== "all" ? newsletterCategory : undefined)}
+                  disabled={newsletterMutation.isPending}
+                  data-testid="button-newsletter"
+                >
+                  <Mail className={`h-4 w-4 mr-2 ${newsletterMutation.isPending ? 'animate-pulse' : ''}`} />
+                  {newsletterMutation.isPending ? "Generating..." : "Newsletter"}
+                </Button>
+              </div>
               <Button
                 variant="outline"
                 onClick={() => logoutMutation.mutate()}

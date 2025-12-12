@@ -712,7 +712,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(403).json({ message: "Admin access required" });
     }
 
-    console.log('Newsletter generation endpoint hit');
+    const { category } = req.body || {};
+    console.log('Newsletter generation endpoint hit', category ? `for category: ${category}` : 'for all categories');
+    
     try {
       // Filter out sources from hidden sections (like AJP) - only use main feed sources
       const allSources = await storage.getSources();
@@ -756,16 +758,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         daysBack: 7,
         sourceIds: allowedSourceIds
       };
+      
+      // Add category filter if specified (must be non-empty string)
+      if (category && typeof category === 'string' && category.trim().length > 0) {
+        filters.categories = [category];
+      }
 
       console.log('Getting articles for newsletter with filters:', filters);
       const articles = await storage.getArticles(filters);
       console.log('Found articles:', articles.length);
       
       if (articles.length === 0) {
+        const categoryLabel = category ? ` ${category}` : '';
         return res.json({
-          newsletter: "No articles available for newsletter generation.",
-          subject: "NewsCompass Weekly",
-          previewText: "This week in environmental news"
+          newsletter: `No${categoryLabel} articles available for newsletter generation.`,
+          subject: category ? `NewsCompass ${category} Weekly` : "NewsCompass Weekly",
+          previewText: category ? `This week in ${category.toLowerCase()} news` : "This week in environmental news"
         });
       }
 
@@ -788,7 +796,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           sourceName: article.sourceName,
           sourceUrl: article.sourceUrl,
           categories: article.categories || []
-        }))
+        })),
+        category // Pass the category to the newsletter generator
       );
       console.log('Newsletter generation completed successfully');
 
