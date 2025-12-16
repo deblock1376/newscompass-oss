@@ -58,6 +58,9 @@ Preferred communication style: Simple, everyday language.
 - **AI Prompts Management**: Admin UI for customizing AI prompts.
 - **Section Article Reordering**: Admin capability to manually reorder articles within sections via drag-and-drop.
 - **Section Image Toggle**: Per-section control over article image display.
+- **Self-Hosting Support**: Docker support, environment variable configuration, deployable on any platform.
+- **Admin Site Settings**: Configure site name, tagline, description, logo URL, and primary color via the admin panel Settings tab.
+- **Admin-Configurable Categories**: Create, edit, and delete categories via the admin panel instead of hardcoded values.
 
 # External Dependencies
 
