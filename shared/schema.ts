@@ -80,6 +80,29 @@ export const aiPrompts = pgTable("ai_prompts", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const siteConfig = pgTable("site_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  siteName: text("site_name").notNull().default("NewsCompass"),
+  siteTagline: text("site_tagline").default("Curated journalism from independent newsrooms"),
+  siteDescription: text("site_description").default("A news aggregation platform for quality journalism"),
+  logoUrl: text("logo_url"),
+  primaryColor: text("primary_color").default("#22c55e"),
+  setupCompleted: boolean("setup_completed").default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const categories = pgTable("categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  emoji: text("emoji").default("📰"),
+  color: text("color").default("#6b7280"),
+  description: text("description"),
+  displayOrder: integer("display_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertSourceSchema = createInsertSchema(sources).omit({
   id: true,
   createdAt: true,
@@ -121,6 +144,16 @@ export const insertAiPromptSchema = createInsertSchema(aiPrompts).omit({
   updatedAt: true,
 });
 
+export const insertSiteConfigSchema = createInsertSchema(siteConfig).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertCategorySchema = createInsertSchema(categories).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertSource = z.infer<typeof insertSourceSchema>;
 export type Source = typeof sources.$inferSelect;
 export type InsertAuthor = z.infer<typeof insertAuthorSchema>;
@@ -137,6 +170,10 @@ export type InsertSectionArticleOrder = z.infer<typeof insertSectionArticleOrder
 export type SectionArticleOrder = typeof sectionArticleOrder.$inferSelect;
 export type InsertAiPrompt = z.infer<typeof insertAiPromptSchema>;
 export type AiPrompt = typeof aiPrompts.$inferSelect;
+export type InsertSiteConfig = z.infer<typeof insertSiteConfigSchema>;
+export type SiteConfig = typeof siteConfig.$inferSelect;
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+export type Category = typeof categories.$inferSelect;
 
 // Chat interface schemas
 export const chatQuerySchema = z.object({

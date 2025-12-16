@@ -1179,6 +1179,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==================== Site Configuration Routes ====================
+  
+  // Get site configuration (public - for branding display)
+  app.get("/api/config", async (_req, res) => {
+    try {
+      let config = await storage.getSiteConfig();
+      if (!config) {
+        config = await storage.initializeSiteConfig();
+      }
+      res.json(config);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch site configuration" });
+    }
+  });
+
+  // Update site configuration (admin-only)
+  app.put("/api/admin/config", async (req, res) => {
+    try {
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const config = await storage.updateSiteConfig(req.body);
+      res.json(config);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update site configuration" });
+    }
+  });
+
+  // ==================== Categories Routes ====================
+
+  // Get all categories (public)
+  app.get("/api/categories", async (_req, res) => {
+    try {
+      let cats = await storage.getCategories();
+      if (cats.length === 0) {
+        await storage.initializeDefaultCategories();
+        cats = await storage.getCategories();
+      }
+      res.json(cats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  // Create category (admin-only)
+  app.post("/api/admin/categories", async (req, res) => {
+    try {
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const category = await storage.createCategory(req.body);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  // Update category (admin-only)
+  app.put("/api/admin/categories/:id", async (req, res) => {
+    try {
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const updated = await storage.updateCategory(req.params.id, req.body);
+      if (!updated) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update category" });
+    }
+  });
+
+  // Delete category (admin-only)
+  app.delete("/api/admin/categories/:id", async (req, res) => {
+    try {
+      if (!req.session?.isAdmin) {
+        return res.status(401).json({ message: "Admin authentication required" });
+      }
+
+      const deleted = await storage.deleteCategory(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

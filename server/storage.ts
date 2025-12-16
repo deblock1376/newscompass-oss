@@ -1,4 +1,4 @@
-import { type Source, type InsertSource, type Author, type InsertAuthor, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, sources, authors, articles, deletedArticles, sections, sourceSections, sectionArticleOrder, aiPrompts, DEFAULT_AI_PROMPTS } from "@shared/schema";
+import { type Source, type InsertSource, type Author, type InsertAuthor, type Article, type InsertArticle, type ReorderArticles, type Section, type InsertSection, type SourceSection, type InsertSourceSection, type AiPrompt, type InsertAiPrompt, type SiteConfig, type InsertSiteConfig, type Category, type InsertCategory, sources, authors, articles, deletedArticles, sections, sourceSections, sectionArticleOrder, aiPrompts, siteConfig, categories, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, desc, inArray, asc, sql } from "drizzle-orm";
 
@@ -92,6 +92,20 @@ export interface IStorage {
   updatePrompt(promptKey: string, promptText: string): Promise<AiPrompt | undefined>;
   listPrompts(): Promise<AiPrompt[]>;
   initializePrompts(): Promise<void>;
+
+  // Site Configuration
+  getSiteConfig(): Promise<SiteConfig | undefined>;
+  updateSiteConfig(updates: Partial<InsertSiteConfig>): Promise<SiteConfig>;
+  initializeSiteConfig(): Promise<SiteConfig>;
+
+  // Categories
+  getCategories(): Promise<Category[]>;
+  getCategory(id: string): Promise<Category | undefined>;
+  getCategoryBySlug(slug: string): Promise<Category | undefined>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: string, updates: Partial<InsertCategory>): Promise<Category | undefined>;
+  deleteCategory(id: string): Promise<boolean>;
+  initializeDefaultCategories(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -928,6 +942,94 @@ export class DatabaseStorage implements IStorage {
         console.log(`[Storage] Seeded default AI prompt: ${key}`);
       }
     }
+  }
+
+  // Site Configuration
+  async getSiteConfig(): Promise<SiteConfig | undefined> {
+    const result = await db.select().from(siteConfig);
+    return result[0] || undefined;
+  }
+
+  async updateSiteConfig(updates: Partial<InsertSiteConfig>): Promise<SiteConfig> {
+    const existing = await this.getSiteConfig();
+    
+    if (existing) {
+      const result = await db
+        .update(siteConfig)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(siteConfig.id, existing.id))
+        .returning();
+      return result[0];
+    } else {
+      const result = await db.insert(siteConfig).values(updates).returning();
+      return result[0];
+    }
+  }
+
+  async initializeSiteConfig(): Promise<SiteConfig> {
+    const existing = await this.getSiteConfig();
+    if (existing) {
+      return existing;
+    }
+    const result = await db.insert(siteConfig).values({}).returning();
+    return result[0];
+  }
+
+  // Categories
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories).orderBy(asc(categories.displayOrder));
+  }
+
+  async getCategory(id: string): Promise<Category | undefined> {
+    const result = await db.select().from(categories).where(eq(categories.id, id));
+    return result[0] || undefined;
+  }
+
+  async getCategoryBySlug(slug: string): Promise<Category | undefined> {
+    const result = await db.select().from(categories).where(eq(categories.slug, slug));
+    return result[0] || undefined;
+  }
+
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const result = await db.insert(categories).values(category).returning();
+    return result[0];
+  }
+
+  async updateCategory(id: string, updates: Partial<InsertCategory>): Promise<Category | undefined> {
+    const result = await db
+      .update(categories)
+      .set(updates)
+      .where(eq(categories.id, id))
+      .returning();
+    return result[0] || undefined;
+  }
+
+  async deleteCategory(id: string): Promise<boolean> {
+    const result = await db.delete(categories).where(eq(categories.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async initializeDefaultCategories(): Promise<void> {
+    const existing = await this.getCategories();
+    if (existing.length > 0) {
+      return; // Already initialized
+    }
+
+    const defaultCategories: InsertCategory[] = [
+      { name: "Data Centers", slug: "data-centers", emoji: "🖥️", color: "#6366f1", displayOrder: 1 },
+      { name: "Climate", slug: "climate", emoji: "🌡️", color: "#3b82f6", displayOrder: 2 },
+      { name: "Energy", slug: "energy", emoji: "⚡", color: "#eab308", displayOrder: 3 },
+      { name: "Water", slug: "water", emoji: "💧", color: "#06b6d4", displayOrder: 4 },
+      { name: "Public Lands", slug: "public-lands", emoji: "🏔️", color: "#84cc16", displayOrder: 5 },
+      { name: "Wildlife", slug: "wildlife", emoji: "🦁", color: "#a855f7", displayOrder: 6 },
+      { name: "Environment", slug: "environment", emoji: "🌿", color: "#22c55e", displayOrder: 7 },
+      { name: "Extinction", slug: "extinction", emoji: "🦤", color: "#f59e0b", displayOrder: 8 },
+    ];
+
+    for (const cat of defaultCategories) {
+      await this.createCategory(cat);
+    }
+    console.log('[Storage] Seeded default categories');
   }
 }
 
