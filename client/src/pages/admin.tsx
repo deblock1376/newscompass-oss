@@ -59,17 +59,6 @@ export default function AdminPage() {
   const [newCategoryForm, setNewCategoryForm] = useState({ name: "", slug: "", emoji: "📰", color: "#6b7280" });
   const { toast } = useToast();
 
-  // Available categories
-  const AVAILABLE_CATEGORIES = [
-    "Data Centers",
-    "Climate",
-    "Energy",
-    "Water",
-    "Public Lands",
-    "Environment",
-    "Wildlife"
-  ];
-
   // Check if already authenticated on page load
   useEffect(() => {
     checkAuthStatus();
@@ -113,7 +102,7 @@ export default function AdminPage() {
     enabled: isAuthenticated,
   });
 
-  const { data: dbCategories } = useQuery<Category[]>({
+  const { data: dbCategories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
     enabled: isAuthenticated,
   });
@@ -762,24 +751,28 @@ export default function AdminPage() {
                 {scrapeMutation.isPending ? "Gathering..." : "Gather"}
               </Button>
               <div className="flex items-center gap-1">
-                <Select value={newsletterCategory} onValueChange={setNewsletterCategory}>
-                  <SelectTrigger className="w-[140px] h-9" data-testid="select-newsletter-category">
-                    <SelectValue placeholder="All Categories" />
+                <Select value={newsletterCategory || "all"} onValueChange={setNewsletterCategory} disabled={categoriesLoading}>
+                  <SelectTrigger className="w-[160px] h-9" data-testid="select-newsletter-category">
+                    <SelectValue placeholder={categoriesLoading ? "Loading..." : "All Categories"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Categories</SelectItem>
-                    {AVAILABLE_CATEGORIES.map((cat) => (
-                      <SelectItem key={cat} value={cat} data-testid={`newsletter-category-${cat.toLowerCase().replace(/\s+/g, '-')}`}>
-                        {cat}
-                      </SelectItem>
-                    ))}
+                    {!categoriesLoading && dbCategories && dbCategories.length > 0 ? (
+                      dbCategories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.name} data-testid={`newsletter-category-${cat.slug}`}>
+                          {cat.emoji} {cat.name}
+                        </SelectItem>
+                      ))
+                    ) : !categoriesLoading ? (
+                      <SelectItem value="_none" disabled>No categories defined</SelectItem>
+                    ) : null}
                   </SelectContent>
                 </Select>
                 <Button
                   variant="outline"
                   className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700"
                   onClick={() => newsletterMutation.mutate(newsletterCategory && newsletterCategory !== "all" ? newsletterCategory : undefined)}
-                  disabled={newsletterMutation.isPending}
+                  disabled={newsletterMutation.isPending || categoriesLoading}
                   data-testid="button-newsletter"
                 >
                   <Mail className={`h-4 w-4 mr-2 ${newsletterMutation.isPending ? 'animate-pulse' : ''}`} />
@@ -1998,22 +1991,28 @@ export default function AdminPage() {
               </div>
               
               <div className="space-y-3">
-                {AVAILABLE_CATEGORIES.map((category) => (
-                  <div key={category} className="flex items-center space-x-2">
+                {dbCategories?.map((cat) => (
+                  <div key={cat.id} className="flex items-center space-x-2">
                     <Checkbox
-                      id={`category-${category}`}
-                      checked={selectedCategories.includes(category)}
-                      onCheckedChange={() => handleToggleCategory(category)}
-                      data-testid={`checkbox-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                      id={`category-${cat.slug}`}
+                      checked={selectedCategories.includes(cat.name)}
+                      onCheckedChange={() => handleToggleCategory(cat.name)}
+                      data-testid={`checkbox-category-${cat.slug}`}
                     />
                     <Label
-                      htmlFor={`category-${category}`}
-                      className="text-sm font-normal cursor-pointer"
+                      htmlFor={`category-${cat.slug}`}
+                      className="text-sm font-normal cursor-pointer flex items-center gap-2"
                     >
-                      {category}
+                      <span>{cat.emoji}</span>
+                      {cat.name}
                     </Label>
                   </div>
                 ))}
+                {(!dbCategories || dbCategories.length === 0) && (
+                  <p className="text-sm text-muted-foreground italic">
+                    No categories defined. Add categories in Settings tab.
+                  </p>
+                )}
               </div>
               
               {selectedCategories.length === 0 && (
