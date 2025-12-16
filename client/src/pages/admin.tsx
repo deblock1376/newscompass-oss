@@ -12,9 +12,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X, Users } from "lucide-react";
+import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X, Users, Settings, Palette } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { type Article, type Source, type Section, type AiPrompt, DEFAULT_AI_PROMPTS } from "@shared/schema";
+import { type Article, type Source, type Section, type AiPrompt, type SiteConfig, type Category, DEFAULT_AI_PROMPTS } from "@shared/schema";
 import { formatDistanceToNow, format } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +48,15 @@ export default function AdminPage() {
   const [editingTitleArticleId, setEditingTitleArticleId] = useState<string | null>(null);
   const [editedTitleValue, setEditedTitleValue] = useState("");
   const [newsletterCategory, setNewsletterCategory] = useState<string>("");
+  const [siteSettings, setSiteSettings] = useState({
+    siteName: "",
+    siteTagline: "",
+    siteDescription: "",
+    logoUrl: "",
+    primaryColor: "#22c55e"
+  });
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [newCategoryForm, setNewCategoryForm] = useState({ name: "", slug: "", emoji: "📰", color: "#6b7280" });
   const { toast } = useToast();
 
   // Available categories
@@ -99,12 +108,35 @@ export default function AdminPage() {
     enabled: isAuthenticated && !!selectedSectionForOrdering,
   });
 
+  const { data: siteConfig } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: dbCategories } = useQuery<Category[]>({
+    queryKey: ["/api/categories"],
+    enabled: isAuthenticated,
+  });
+
   // Update ordered articles when section articles change
   useEffect(() => {
     if (sectionArticles) {
       setOrderedSectionArticles(sectionArticles);
     }
   }, [sectionArticles]);
+
+  // Sync site settings form with fetched config
+  useEffect(() => {
+    if (siteConfig) {
+      setSiteSettings({
+        siteName: siteConfig.siteName || "",
+        siteTagline: siteConfig.siteTagline || "",
+        siteDescription: siteConfig.siteDescription || "",
+        logoUrl: siteConfig.logoUrl || "",
+        primaryColor: siteConfig.primaryColor || "#22c55e"
+      });
+    }
+  }, [siteConfig]);
 
   const authMutation = useMutation({
     mutationFn: async (password: string) => {
@@ -222,6 +254,92 @@ export default function AdminPage() {
       });
     }
   };
+
+  const updateSiteConfigMutation = useMutation({
+    mutationFn: async (config: typeof siteSettings) => {
+      const response = await apiRequest("PUT", "/api/admin/config", config);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/config"] });
+      toast({
+        title: "Success",
+        description: "Site settings updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update site settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createCategoryMutation = useMutation({
+    mutationFn: async (category: typeof newCategoryForm) => {
+      const response = await apiRequest("POST", "/api/admin/categories", category);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      setNewCategoryForm({ name: "", slug: "", emoji: "📰", color: "#6b7280" });
+      toast({
+        title: "Success",
+        description: "Category created successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create category",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCategoryMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<Category>) => {
+      const response = await apiRequest("PUT", `/api/admin/categories/${id}`, updates);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      setEditingCategory(null);
+      toast({
+        title: "Success",
+        description: "Category updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update category",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/categories/${id}`);
+      return response.ok;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      toast({
+        title: "Success",
+        description: "Category deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete category",
+        variant: "destructive",
+      });
+    },
+  });
 
   const deleteSourceMutation = useMutation({
     mutationFn: async (sourceId: string) => {
@@ -681,12 +799,13 @@ export default function AdminPage() {
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-5 max-w-5xl">
+            <TabsList className="grid w-full grid-cols-6 max-w-6xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
               <TabsTrigger value="sections" data-testid="tab-sections">Sections</TabsTrigger>
               <TabsTrigger value="prompts" data-testid="tab-prompts">Prompts</TabsTrigger>
               <TabsTrigger value="article-order" data-testid="tab-article-order">Article Order</TabsTrigger>
+              <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -1540,8 +1659,318 @@ export default function AdminPage() {
               )}
             </div>
           </TabsContent>
+
+          <TabsContent value="settings" className="mt-0">
+            <div className="space-y-6">
+              {/* Site Branding */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Settings className="h-5 w-5" />
+                    Site Branding
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="site-name">Site Name</Label>
+                      <Input
+                        id="site-name"
+                        value={siteSettings.siteName}
+                        onChange={(e) => setSiteSettings({ ...siteSettings, siteName: e.target.value })}
+                        placeholder="NewsCompass"
+                        data-testid="input-site-name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="site-tagline">Tagline</Label>
+                      <Input
+                        id="site-tagline"
+                        value={siteSettings.siteTagline}
+                        onChange={(e) => setSiteSettings({ ...siteSettings, siteTagline: e.target.value })}
+                        placeholder="Curated journalism from independent newsrooms"
+                        data-testid="input-site-tagline"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="site-description">Site Description (for SEO)</Label>
+                    <Textarea
+                      id="site-description"
+                      value={siteSettings.siteDescription}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, siteDescription: e.target.value })}
+                      placeholder="A news aggregation platform for quality journalism"
+                      rows={2}
+                      data-testid="input-site-description"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="logo-url">Logo URL (optional)</Label>
+                      <Input
+                        id="logo-url"
+                        value={siteSettings.logoUrl}
+                        onChange={(e) => setSiteSettings({ ...siteSettings, logoUrl: e.target.value })}
+                        placeholder="https://example.com/logo.png"
+                        data-testid="input-logo-url"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="primary-color">Primary Color</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="primary-color"
+                          type="color"
+                          value={siteSettings.primaryColor}
+                          onChange={(e) => setSiteSettings({ ...siteSettings, primaryColor: e.target.value })}
+                          className="w-16 h-10 p-1"
+                          data-testid="input-primary-color"
+                        />
+                        <Input
+                          value={siteSettings.primaryColor}
+                          onChange={(e) => setSiteSettings({ ...siteSettings, primaryColor: e.target.value })}
+                          placeholder="#22c55e"
+                          className="flex-1"
+                          data-testid="input-primary-color-text"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <Button
+                    onClick={() => updateSiteConfigMutation.mutate(siteSettings)}
+                    disabled={updateSiteConfigMutation.isPending}
+                    data-testid="button-save-site-settings"
+                  >
+                    {updateSiteConfigMutation.isPending ? "Saving..." : "Save Site Settings"}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Category Management */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Palette className="h-5 w-5" />
+                    Manage Categories
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* New Category Form */}
+                  <div className="p-4 bg-muted rounded-lg space-y-3">
+                    <h4 className="font-medium text-sm">Add New Category</h4>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="space-y-1">
+                        <Label htmlFor="new-cat-name" className="text-xs">Name</Label>
+                        <Input
+                          id="new-cat-name"
+                          value={newCategoryForm.name}
+                          onChange={(e) => setNewCategoryForm({ 
+                            ...newCategoryForm, 
+                            name: e.target.value,
+                            slug: e.target.value.toLowerCase().replace(/\s+/g, '-')
+                          })}
+                          placeholder="Wildlife"
+                          data-testid="input-new-category-name"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="new-cat-slug" className="text-xs">Slug</Label>
+                        <Input
+                          id="new-cat-slug"
+                          value={newCategoryForm.slug}
+                          onChange={(e) => setNewCategoryForm({ ...newCategoryForm, slug: e.target.value })}
+                          placeholder="wildlife"
+                          data-testid="input-new-category-slug"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="new-cat-emoji" className="text-xs">Emoji</Label>
+                        <Input
+                          id="new-cat-emoji"
+                          value={newCategoryForm.emoji}
+                          onChange={(e) => setNewCategoryForm({ ...newCategoryForm, emoji: e.target.value })}
+                          placeholder="🦁"
+                          data-testid="input-new-category-emoji"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="new-cat-color" className="text-xs">Color</Label>
+                        <div className="flex gap-1">
+                          <Input
+                            id="new-cat-color"
+                            type="color"
+                            value={newCategoryForm.color}
+                            onChange={(e) => setNewCategoryForm({ ...newCategoryForm, color: e.target.value })}
+                            className="w-10 h-9 p-1"
+                            data-testid="input-new-category-color"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => createCategoryMutation.mutate(newCategoryForm)}
+                            disabled={!newCategoryForm.name || !newCategoryForm.slug || createCategoryMutation.isPending}
+                            data-testid="button-add-category"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Existing Categories */}
+                  <div className="space-y-2">
+                    {dbCategories?.map((cat) => (
+                      <div 
+                        key={cat.id} 
+                        className="flex items-center gap-3 p-3 border rounded-lg"
+                        data-testid={`category-row-${cat.id}`}
+                      >
+                        <div 
+                          className="w-6 h-6 rounded flex items-center justify-center text-sm"
+                          style={{ backgroundColor: cat.color || '#6b7280' }}
+                        >
+                          {cat.emoji}
+                        </div>
+                        <div className="flex-1">
+                          <span className="font-medium">{cat.name}</span>
+                          <span className="text-xs text-muted-foreground ml-2">/{cat.slug}</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingCategory(cat)}
+                          data-testid={`button-edit-category-${cat.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (confirm(`Delete category "${cat.name}"?`)) {
+                              deleteCategoryMutation.mutate(cat.id);
+                            }
+                          }}
+                          data-testid={`button-delete-category-${cat.id}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Self-Hosting Info */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Globe className="h-5 w-5" />
+                    Self-Hosting Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    This application can be self-hosted on any platform that supports Node.js. 
+                    See the DEPLOYMENT.md file for detailed instructions.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div className="p-3 bg-muted rounded-lg">
+                      <h4 className="font-medium mb-1">Required Environment Variables</h4>
+                      <ul className="text-muted-foreground space-y-1">
+                        <li>• DATABASE_URL (PostgreSQL)</li>
+                        <li>• ADMIN_PASSWORD</li>
+                        <li>• ANTHROPIC_API_KEY</li>
+                      </ul>
+                    </div>
+                    <div className="p-3 bg-muted rounded-lg">
+                      <h4 className="font-medium mb-1">Docker Support</h4>
+                      <p className="text-muted-foreground">
+                        A Dockerfile is included for container-based deployment. 
+                        Build with: <code className="bg-background px-1 rounded">docker build -t newscompass .</code>
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
+
+      {/* Category Edit Modal */}
+      <Dialog open={!!editingCategory} onOpenChange={(open) => !open && setEditingCategory(null)}>
+        <DialogContent data-testid="dialog-edit-category">
+          <DialogHeader>
+            <DialogTitle>Edit Category</DialogTitle>
+          </DialogHeader>
+          {editingCategory && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Name</Label>
+                <Input
+                  value={editingCategory.name}
+                  onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                  data-testid="input-edit-category-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Slug</Label>
+                <Input
+                  value={editingCategory.slug}
+                  onChange={(e) => setEditingCategory({ ...editingCategory, slug: e.target.value })}
+                  data-testid="input-edit-category-slug"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Emoji</Label>
+                  <Input
+                    value={editingCategory.emoji || ""}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, emoji: e.target.value })}
+                    data-testid="input-edit-category-emoji"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Color</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="color"
+                      value={editingCategory.color || "#6b7280"}
+                      onChange={(e) => setEditingCategory({ ...editingCategory, color: e.target.value })}
+                      className="w-16"
+                      data-testid="input-edit-category-color"
+                    />
+                    <Input
+                      value={editingCategory.color || ""}
+                      onChange={(e) => setEditingCategory({ ...editingCategory, color: e.target.value })}
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingCategory(null)}>Cancel</Button>
+            <Button 
+              onClick={() => {
+                if (editingCategory) {
+                  const { id, ...updates } = editingCategory;
+                  updateCategoryMutation.mutate({ id, ...updates });
+                }
+              }}
+              disabled={updateCategoryMutation.isPending}
+              data-testid="button-save-edit-category"
+            >
+              {updateCategoryMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <SourceManagerModal 
         isOpen={isSourceManagerOpen || !!editingSource} 
