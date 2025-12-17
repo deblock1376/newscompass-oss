@@ -1,4 +1,4 @@
-import { Bell, Leaf, Clock, ChevronDown, Users } from "lucide-react";
+import { Bell, Leaf, Clock, ChevronDown, Users, MessageSquare } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
@@ -120,6 +120,22 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 <span>Collabs</span>
               </Button>
             </Link>
+
+            <a
+              href="https://docs.google.com/forms/d/e/1FAIpQLSdSw0K47Y-jTiFY8cXqzRmD8AY1xKFO5isdQv7ivtUk9RTrTA/viewform"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+                data-testid="button-feedback-mobile"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>Feedback</span>
+              </Button>
+            </a>
           </div>
         </div>
 
@@ -215,6 +231,22 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
                 <span>Explore Collaborations</span>
               </Button>
             </Link>
+
+            <a
+              href="https://docs.google.com/forms/d/e/1FAIpQLSdSw0K47Y-jTiFY8cXqzRmD8AY1xKFO5isdQv7ivtUk9RTrTA/viewform"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+                data-testid="button-feedback"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>Feedback</span>
+              </Button>
+            </a>
 
             {lastUpdated && (
               <div className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-last-updated">
