@@ -11,7 +11,7 @@ import { useSources } from "@/hooks/use-sources";
 import { type Article, type Section } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Users, Folder, Grid3X3, List } from "lucide-react";
+import { Folder, Grid3X3, List } from "lucide-react";
 import { Link } from "wouter";
 
 const ARTICLES_PER_PAGE = 30;
@@ -191,18 +191,6 @@ export default function Home() {
                   <List className="h-4 w-4" />
                 </Button>
               </div>
-              
-              {/* Blue CTA Button per spec */}
-              <Link href="/authors">
-                <Button
-                  className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-semibold px-4 sm:px-7 py-2 sm:py-3 rounded-lg shadow-md whitespace-nowrap text-sm sm:text-base"
-                  data-testid="button-collaborate"
-                >
-                  <Users className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Find a Collaborator</span>
-                  <span className="sm:hidden">Collaborate</span>
-                </Button>
-              </Link>
             </div>
           </div>
         </div>
