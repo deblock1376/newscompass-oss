@@ -24,8 +24,8 @@ A self-hostable RSS aggregation platform for curating news on any topic. Built w
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/newscompass.git
-cd newscompass
+git clone https://github.com/deblock1376/newscompass-oss.git
+cd newscompass-oss
 
 # Copy environment file and configure
 cp .env.example .env
@@ -40,8 +40,8 @@ docker run -d -p 5000:5000 --env-file .env newscompass
 
 ```bash
 # Clone and install dependencies
-git clone https://github.com/yourusername/newscompass.git
-cd newscompass
+git clone https://github.com/deblock1376/newscompass-oss.git
+cd newscompass-oss
 npm install
 
 # Set up environment
