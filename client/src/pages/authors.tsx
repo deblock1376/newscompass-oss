@@ -13,6 +13,7 @@ import { Helmet } from "react-helmet-async";
 import ChatWidget from "@/components/chat-widget";
 import { useState, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const CATEGORY_COLORS: Record<string, string> = {
   "Environment": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -289,12 +290,15 @@ function CollaborationModal({ isOpen, onClose, analysis, isLoading, error, selec
 export default function AuthorsPage() {
   const { sectionSlug } = useParams<{ sectionSlug?: string }>();
   const isSection = !!sectionSlug;
+  const { toast } = useToast();
   
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedSource, setSelectedSource] = useState<string>("");
   const [selectedAuthorIds, setSelectedAuthorIds] = useState<Set<string>>(new Set());
   const [isCollaborationModalOpen, setIsCollaborationModalOpen] = useState(false);
   const [collaborationAnalysis, setCollaborationAnalysis] = useState<CollaborationAnalysis | null>(null);
+  const [isHeadlineCollabModalOpen, setIsHeadlineCollabModalOpen] = useState(false);
+  const [headlineCollabData, setHeadlineCollabData] = useState<{ opportunities: Array<{ topic: string; feedsInvolved: string[]; opportunity: string; impact: string }>; summary: string } | null>(null);
 
   const { data: section } = useQuery<Section>({
     queryKey: ["/api/sections/slug", sectionSlug],
@@ -345,6 +349,32 @@ export default function AuthorsPage() {
     onError: (error: Error) => {
       setCollaborationError(error.message);
       console.error("Collaboration analysis error:", error);
+    }
+  });
+
+  const headlineCollabMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/collaborate");
+      if (!response.ok) {
+        throw new Error("Failed to find collaboration opportunities");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setHeadlineCollabData(data);
+      setIsHeadlineCollabModalOpen(true);
+      toast({
+        title: "Collaboration Analysis Ready",
+        description: `Found ${data.opportunities?.length || 0} collaboration opportunities`,
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Headline collaboration error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to analyze collaboration opportunities. Please try again.",
+        variant: "destructive",
+      });
     }
   });
 
@@ -458,6 +488,19 @@ export default function AuthorsPage() {
                 {isLoading ? "Loading..." : subtitleText}
               </p>
             </div>
+            <Button
+              onClick={() => headlineCollabMutation.mutate()}
+              disabled={headlineCollabMutation.isPending}
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+              data-testid="button-find-collaboration"
+            >
+              {headlineCollabMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Users className="h-4 w-4 mr-2" />
+              )}
+              Find a Collaboration
+            </Button>
           </div>
 
           {!isSection && (
@@ -646,6 +689,66 @@ export default function AuthorsPage() {
         selectedAuthors={selectedAuthors}
         onRetry={handleAnalyzeCollaboration}
       />
+
+      <Dialog open={isHeadlineCollabModalOpen} onOpenChange={setIsHeadlineCollabModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-purple-600" />
+              Collaboration Opportunities
+            </DialogTitle>
+            <DialogDescription>
+              AI-powered analysis of potential collaborations based on current headlines across newsrooms.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {headlineCollabMutation.isPending ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-purple-600 mb-4" />
+              <p className="text-muted-foreground">Analyzing headlines for collaboration opportunities...</p>
+            </div>
+          ) : headlineCollabData ? (
+            <div className="flex-1 overflow-y-auto pr-2">
+              {headlineCollabData.summary && (
+                <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4 mb-4">
+                  <p className="text-sm">{headlineCollabData.summary}</p>
+                </div>
+              )}
+              
+              {headlineCollabData.opportunities.length > 0 ? (
+                <div className="space-y-4">
+                  {headlineCollabData.opportunities.map((opp, index) => (
+                    <Card key={index} className="border-l-4 border-l-purple-500">
+                      <CardContent className="p-4">
+                        <h4 className="font-semibold text-lg mb-2">{opp.topic}</h4>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {opp.feedsInvolved.map((feed, i) => (
+                            <Badge key={i} variant="secondary" className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                              {feed}
+                            </Badge>
+                          ))}
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-2">{opp.opportunity}</p>
+                        <p className="text-xs font-medium text-purple-600 dark:text-purple-400">
+                          Impact: {opp.impact}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  No collaboration opportunities found at this time.
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              Click "Find a Collaboration" to discover opportunities.
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       
       <ChatWidget />
     </div>
