@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Folder, Grid3X3, List } from "lucide-react";
 import { Link } from "wouter";
+import { trackEvent } from "@/lib/analytics";
 
 const ARTICLES_PER_PAGE = 30;
 
@@ -82,6 +83,7 @@ export default function Home() {
   };
 
   const handleArticleSelect = (article: Article) => {
+    trackEvent('view_article', 'home', article.id);
     setSelectedArticle(article);
   };
 
@@ -132,6 +134,11 @@ export default function Home() {
                 className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
+                onBlur={(e) => {
+                  if (e.target.value.trim()) {
+                    trackEvent('search', 'home', e.target.value.trim());
+                  }
+                }}
                 data-testid="input-search"
               />
             </div>
@@ -141,6 +148,8 @@ export default function Home() {
               <Select
                 value={selectedSources.length === 1 ? selectedSources[0] : "all"}
                 onValueChange={(value) => {
+                  const sourceName = value === "all" ? "All Sources" : activeSources.find(s => s.id === value)?.name || value;
+                  trackEvent('filter_source', 'home', sourceName);
                   if (value === "all") {
                     handleSourceFilter([]);
                   } else {
@@ -199,7 +208,10 @@ export default function Home() {
         {sections.filter(section => !section.hidden).length > 0 && (
           <div className="mb-8 flex items-center gap-3">
             <Folder className="h-4 w-4 text-muted-foreground" />
-            <Select onValueChange={(value) => window.location.href = `/section/${value}`}>
+            <Select onValueChange={(value) => {
+              trackEvent('navigate', 'home', `section:${value}`);
+              window.location.href = `/section/${value}`;
+            }}>
               <SelectTrigger className="w-64 border-2 border-gray-200 dark:border-gray-700" data-testid="select-section">
                 <SelectValue placeholder="Browse sections" />
               </SelectTrigger>

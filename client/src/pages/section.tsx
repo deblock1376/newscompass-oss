@@ -9,6 +9,7 @@ import { Helmet } from "react-helmet-async";
 import ArticleGrid from "@/components/article-grid";
 import ChatWidget from "@/components/chat-widget";
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -76,7 +77,7 @@ export default function SectionPage() {
       <div className="border-b bg-card">
         <div className="max-w-6xl mx-auto p-4">
           <Link href="/">
-            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home">
+            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home" onClick={() => trackEvent('navigate', 'section', 'home')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Home
             </Button>
@@ -98,6 +99,7 @@ export default function SectionPage() {
             <Button
               className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-6 py-3 shadow-md"
               data-testid="button-collaborate"
+              onClick={() => trackEvent('navigate', 'section', 'collaborate')}
             >
               <Users className="h-5 w-5 mr-2" />
               Find Collaboration Opportunities
@@ -113,7 +115,10 @@ export default function SectionPage() {
                 <Filter className="h-4 w-4 text-muted-foreground" />
                 <Select
                   value={selectedSourceId}
-                  onValueChange={setSelectedSourceId}
+                  onValueChange={(value) => {
+                    setSelectedSourceId(value);
+                    trackEvent('filter_change', 'section', value);
+                  }}
                   disabled={sourcesLoading}
                 >
                   <SelectTrigger className="w-48" data-testid="select-source-filter">
@@ -155,7 +160,10 @@ export default function SectionPage() {
           articles={articlesWithShowImage}
           isLoading={isLoading}
           viewMode="grid"
-          onArticleSelect={setSelectedArticle}
+          onArticleSelect={(article) => {
+            setSelectedArticle(article);
+            trackEvent('view_article', 'section', article.title);
+          }}
           data-testid="article-grid"
         />
       </div>

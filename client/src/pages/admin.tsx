@@ -649,6 +649,7 @@ export default function AdminPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    trackEvent('login_attempt', 'admin', 'login_button');
     authMutation.mutate(password);
   };
 
@@ -839,7 +840,7 @@ export default function AdminPage() {
             </div>
           </div>
           
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs value={activeTab} onValueChange={(tab) => { trackEvent('tab_change', 'admin', tab); setActiveTab(tab); }} className="w-full">
             <TabsList className="grid w-full grid-cols-6 max-w-6xl">
               <TabsTrigger value="articles" data-testid="tab-articles">Articles</TabsTrigger>
               <TabsTrigger value="sources" data-testid="tab-sources">Sources</TabsTrigger>
@@ -853,7 +854,7 @@ export default function AdminPage() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={(tab) => { trackEvent('tab_change', 'admin', tab); setActiveTab(tab); }} className="w-full">
           <TabsContent value="articles" className="mt-0">
         <div className="space-y-6">
           {/* URL Import Section */}
@@ -891,7 +892,7 @@ export default function AdminPage() {
                 </Select>
               </div>
               <Button
-                onClick={() => importUrlMutation.mutate({ url: articleUrl, sourceId: selectedSourceForUrl || undefined })}
+                onClick={() => { trackEvent('import_article', 'admin'); importUrlMutation.mutate({ url: articleUrl, sourceId: selectedSourceForUrl || undefined }); }}
                 disabled={!articleUrl || importUrlMutation.isPending}
                 data-testid="button-import-url"
               >
@@ -1148,6 +1149,7 @@ export default function AdminPage() {
                                       size="sm"
                                       onClick={() => {
                                         if (confirm(`Are you sure you want to delete "${article.title}"? This cannot be undone.`)) {
+                                          trackEvent('delete_article', 'admin');
                                           deleteArticleMutation.mutate(article.id);
                                         }
                                       }}
@@ -1200,7 +1202,7 @@ export default function AdminPage() {
                     {updateAuthorCategoriesMutation.isPending ? "Updating..." : "Update Author Topics"}
                   </Button>
                   <Button
-                    onClick={() => setIsSourceManagerOpen(true)}
+                    onClick={() => { trackEvent('add_source', 'admin'); setIsSourceManagerOpen(true); }}
                     data-testid="button-add-source"
                   >
                     <Plus className="h-4 w-4 mr-2" />
@@ -1492,6 +1494,7 @@ export default function AdminPage() {
                                 <Button
                                   size="sm"
                                   onClick={() => {
+                                    trackEvent('save_prompt', 'admin');
                                     updatePromptMutation.mutate({
                                       key: prompt.promptKey,
                                       promptText: editedPrompts[prompt.promptKey]
@@ -1781,7 +1784,7 @@ export default function AdminPage() {
                   </div>
                   
                   <Button
-                    onClick={() => updateSiteConfigMutation.mutate(siteSettings)}
+                    onClick={() => { trackEvent('save_settings', 'admin'); updateSiteConfigMutation.mutate(siteSettings); }}
                     disabled={updateSiteConfigMutation.isPending}
                     data-testid="button-save-site-settings"
                   >
@@ -2182,6 +2185,7 @@ export default function AdminPage() {
                     data: sectionFormData
                   });
                 } else {
+                  trackEvent('add_section', 'admin');
                   createSectionMutation.mutate(sectionFormData);
                 }
               }}
@@ -2309,7 +2313,7 @@ export default function AdminPage() {
               Close
             </Button>
             <Button
-              onClick={copyNewsletter}
+              onClick={() => { trackEvent('copy_newsletter', 'admin'); copyNewsletter(); }}
               className="bg-blue-600 hover:bg-blue-700"
               data-testid="button-copy-newsletter"
             >
@@ -2370,7 +2374,7 @@ export default function AdminPage() {
               Close
             </Button>
             <Button
-              onClick={copyBlueSky}
+              onClick={() => { trackEvent('copy_bluesky', 'admin'); copyBlueSky(); }}
               className="bg-sky-500 hover:bg-sky-600"
               data-testid="button-copy-bluesky"
             >

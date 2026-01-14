@@ -13,6 +13,7 @@ import { Helmet } from "react-helmet-async";
 import ChatWidget from "@/components/chat-widget";
 import { useState, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -472,7 +473,7 @@ export default function AuthorsPage() {
       <div className="border-b bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30">
         <div className="max-w-6xl mx-auto p-4">
           <Link href="/">
-            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home">
+            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-home" onClick={() => trackEvent('navigate', 'authors', 'back_home')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Home
             </Button>
@@ -489,7 +490,7 @@ export default function AuthorsPage() {
               </p>
             </div>
             <Button
-              onClick={() => headlineCollabMutation.mutate()}
+              onClick={() => { trackEvent('find_collaboration', 'authors', 'headline_based'); headlineCollabMutation.mutate(); }}
               disabled={headlineCollabMutation.isPending}
               className="bg-purple-600 hover:bg-purple-700 text-white"
               data-testid="button-find-collaboration"
@@ -527,7 +528,7 @@ export default function AuthorsPage() {
             <span>Filter by:</span>
           </div>
           
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+          <Select value={selectedCategory} onValueChange={(value) => { trackEvent('filter_change', 'authors', 'category'); setSelectedCategory(value); }}>
             <SelectTrigger className="w-[180px]" data-testid="select-category-filter">
               <SelectValue placeholder="Topic" />
             </SelectTrigger>
@@ -540,7 +541,7 @@ export default function AuthorsPage() {
             </SelectContent>
           </Select>
 
-          <Select value={selectedSource} onValueChange={setSelectedSource}>
+          <Select value={selectedSource} onValueChange={(value) => { trackEvent('filter_change', 'authors', 'source'); setSelectedSource(value); }}>
             <SelectTrigger className="w-[200px]" data-testid="select-source-filter">
               <SelectValue placeholder="Publication" />
             </SelectTrigger>
@@ -557,7 +558,7 @@ export default function AuthorsPage() {
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={clearFilters}
+              onClick={() => { trackEvent('clear_filters', 'authors'); clearFilters(); }}
               className="text-muted-foreground hover:text-foreground"
               data-testid="button-clear-filters"
             >
@@ -656,7 +657,7 @@ export default function AuthorsPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={clearSelection}
+              onClick={() => { trackEvent('clear_selection', 'authors'); clearSelection(); }}
               data-testid="button-clear-selection"
             >
               <X className="h-4 w-4 mr-1" />
@@ -665,7 +666,7 @@ export default function AuthorsPage() {
             
             <Button
               size="sm"
-              onClick={handleAnalyzeCollaboration}
+              onClick={() => { trackEvent('analyze_collaboration', 'authors', 'author_based'); handleAnalyzeCollaboration(); }}
               disabled={selectedAuthorIds.size < 2 || collaborationMutation.isPending}
               data-testid="button-analyze-collaboration"
             >
