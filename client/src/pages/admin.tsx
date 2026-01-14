@@ -20,6 +20,7 @@ import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
 import { useSources } from "@/hooks/use-sources";
 import { Textarea } from "@/components/ui/textarea";
+import { trackEvent } from "@/lib/analytics";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
@@ -780,7 +781,7 @@ export default function AdminPage() {
               <Button
                 variant="outline"
                 className="bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700"
-                onClick={() => scrapeMutation.mutate()}
+                onClick={() => { trackEvent('scrape_articles', 'admin', 'gather_button'); scrapeMutation.mutate(); }}
                 disabled={scrapeMutation.isPending}
                 data-testid="button-scrape"
               >
@@ -808,7 +809,7 @@ export default function AdminPage() {
                 <Button
                   variant="outline"
                   className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700"
-                  onClick={() => newsletterMutation.mutate(newsletterCategory && newsletterCategory !== "all" ? newsletterCategory : undefined)}
+                  onClick={() => { trackEvent('generate_newsletter', 'admin', newsletterCategory || 'all'); newsletterMutation.mutate(newsletterCategory && newsletterCategory !== "all" ? newsletterCategory : undefined); }}
                   disabled={newsletterMutation.isPending || categoriesLoading}
                   data-testid="button-newsletter"
                 >
@@ -819,7 +820,7 @@ export default function AdminPage() {
               <Button
                 variant="outline"
                 className="bg-sky-500 hover:bg-sky-600 text-white border-sky-500 hover:border-sky-600"
-                onClick={() => blueSkyMutation.mutate()}
+                onClick={() => { trackEvent('generate_bluesky_post', 'admin', 'bluesky_button'); blueSkyMutation.mutate(); }}
                 disabled={blueSkyMutation.isPending}
                 data-testid="button-bluesky"
               >
@@ -828,7 +829,7 @@ export default function AdminPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => logoutMutation.mutate()}
+                onClick={() => { trackEvent('logout', 'admin', 'logout_button'); logoutMutation.mutate(); }}
                 disabled={logoutMutation.isPending}
                 data-testid="button-admin-logout"
               >
