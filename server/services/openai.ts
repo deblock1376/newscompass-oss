@@ -491,3 +491,99 @@ export async function generateNewsletter(articles: Array<{
     };
   }
 }
+
+export interface BlueSkyPostResponse {
+  post: string;
+  articleIds: string[];
+  collaborationMentioned: string;
+}
+
+/**
+ * Generates a BlueSky post based on current headlines with collaboration opportunities
+ */
+export async function generateBlueSkyPost(articles: Array<{
+  id: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  publishedAt: Date;
+  sourceName: string;
+  sourceUrl?: string;
+  categories: string[];
+}>): Promise<BlueSkyPostResponse> {
+  if (articles.length === 0) {
+    return {
+      post: "No articles available for BlueSky post generation.",
+      articleIds: [],
+      collaborationMentioned: ""
+    };
+  }
+
+  // Prepare articles for analysis
+  const articlesForAnalysis = articles.slice(0, 20).map(article => ({
+    id: article.id,
+    title: article.title,
+    summary: article.summary ? article.summary.substring(0, 150) : '',
+    source: article.sourceName,
+    sourceUrl: article.sourceUrl || '',
+    publishedAt: article.publishedAt.toISOString(),
+    categories: article.categories
+  }));
+
+  // Identify collaboration opportunities based on overlapping coverage
+  const sourcesByCategory: Record<string, Set<string>> = {};
+  for (const article of articlesForAnalysis) {
+    for (const category of article.categories) {
+      if (!sourcesByCategory[category]) {
+        sourcesByCategory[category] = new Set();
+      }
+      sourcesByCategory[category].add(article.source);
+    }
+  }
+
+  const collaborationOpportunities = Object.entries(sourcesByCategory)
+    .filter(([_, sources]) => sources.size >= 2)
+    .map(([category, sources]) => ({
+      category,
+      newsrooms: Array.from(sources).slice(0, 3)
+    }))
+    .slice(0, 3);
+
+  // Fetch prompt from database with fallback to default
+  const promptTemplate = await storage.getPrompt('bluesky_post');
+  const prompt = promptTemplate
+    .replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2))
+    .replace('{{COLLABORATION_JSON}}', JSON.stringify(collaborationOpportunities, null, 2));
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 500,
+      messages: [
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      system: "You are a social media editor crafting engaging BlueSky posts. Always respond with valid JSON. Keep posts under 300 characters."
+    });
+
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
+
+    return {
+      post: typeof result.post === 'string' ? result.post : 'BlueSky post generation failed.',
+      articleIds: Array.isArray(result.articleIds) ? result.articleIds : [],
+      collaborationMentioned: typeof result.collaborationMentioned === 'string' ? result.collaborationMentioned : ''
+    };
+
+  } catch (error) {
+    console.error('Error generating BlueSky post with Anthropic:', error);
+    
+    return {
+      post: 'BlueSky post generation unavailable. Please try again later.',
+      articleIds: [],
+      collaborationMentioned: ''
+    };
+  }
+}

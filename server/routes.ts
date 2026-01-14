@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration } from "./services/openai";
+import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -805,6 +805,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error generating newsletter:', error);
       res.status(500).json({ message: "Failed to generate newsletter" });
+    }
+  });
+
+  // Generate BlueSky post from recent headlines with collaboration opportunities
+  app.post("/api/admin/bluesky-post", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    console.log('BlueSky post generation endpoint hit');
+    
+    try {
+      // Filter out sources from hidden sections - only use main feed sources
+      const allSources = await storage.getSources();
+      const allSections = await storage.getSections();
+      
+      const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      const ajpSectionId = ajpSection?.id;
+      
+      const allowedSourceIds: string[] = [];
+      for (const source of allSources) {
+        const sourceSections = await storage.getSectionsBySource(source.id);
+        
+        // Exclude sources assigned to AJP
+        if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+          continue;
+        }
+        
+        if (sourceSections.length === 0) {
+          allowedSourceIds.push(source.id);
+        } else {
+          const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+          if (hasNonHiddenSection) {
+            allowedSourceIds.push(source.id);
+          }
+        }
+      }
+      
+      const filters: any = {
+        limit: 30,
+        daysBack: 3,
+        sourceIds: allowedSourceIds
+      };
+
+      console.log('Getting recent articles for BlueSky post...');
+      const articles = await storage.getArticles(filters);
+      console.log('Found articles:', articles.length);
+      
+      if (articles.length === 0) {
+        return res.json({
+          post: "No recent articles available for BlueSky post generation.",
+          articleIds: [],
+          collaborationMentioned: ""
+        });
+      }
+
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+
+      console.log('Calling Claude for BlueSky post generation...');
+      const blueSkyResult = await generateBlueSkyPost(
+        articlesWithSourceNames.map(article => ({
+          id: article.id,
+          title: article.title,
+          summary: article.summary,
+          content: article.content,
+          publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+          sourceName: article.sourceName,
+          sourceUrl: article.sourceUrl,
+          categories: article.categories || []
+        }))
+      );
+      console.log('BlueSky post generation completed successfully');
+
+      res.json(blueSkyResult);
+    } catch (error) {
+      console.error('Error generating BlueSky post:', error);
+      res.status(500).json({ message: "Failed to generate BlueSky post" });
     }
   });
 

@@ -48,6 +48,9 @@ export default function AdminPage() {
   const [editingTitleArticleId, setEditingTitleArticleId] = useState<string | null>(null);
   const [editedTitleValue, setEditedTitleValue] = useState("");
   const [newsletterCategory, setNewsletterCategory] = useState<string>("");
+  const [isBlueSkyOpen, setIsBlueSkyOpen] = useState(false);
+  const [blueSkyContent, setBlueSkyContent] = useState<{ post: string; articleIds: string[]; collaborationMentioned: string } | null>(null);
+  const [copiedBlueSky, setCopiedBlueSky] = useState(false);
   const [siteSettings, setSiteSettings] = useState({
     siteName: "",
     siteTagline: "",
@@ -240,6 +243,40 @@ export default function AdminPage() {
       toast({
         title: "Copied!",
         description: "Newsletter copied to clipboard",
+      });
+    }
+  };
+
+  const blueSkyMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/bluesky-post");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setBlueSkyContent(data);
+      setIsBlueSkyOpen(true);
+      toast({
+        title: "BlueSky Post Generated",
+        description: "Your post is ready to copy",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to generate BlueSky post",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const copyBlueSky = async () => {
+    if (blueSkyContent) {
+      await navigator.clipboard.writeText(blueSkyContent.post);
+      setCopiedBlueSky(true);
+      setTimeout(() => setCopiedBlueSky(false), 2000);
+      toast({
+        title: "Copied!",
+        description: "BlueSky post copied to clipboard",
       });
     }
   };
@@ -779,6 +816,16 @@ export default function AdminPage() {
                   {newsletterMutation.isPending ? "Generating..." : "Newsletter"}
                 </Button>
               </div>
+              <Button
+                variant="outline"
+                className="bg-sky-500 hover:bg-sky-600 text-white border-sky-500 hover:border-sky-600"
+                onClick={() => blueSkyMutation.mutate()}
+                disabled={blueSkyMutation.isPending}
+                data-testid="button-bluesky"
+              >
+                <Globe className={`h-4 w-4 mr-2 ${blueSkyMutation.isPending ? 'animate-pulse' : ''}`} />
+                {blueSkyMutation.isPending ? "Generating..." : "BlueSky"}
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => logoutMutation.mutate()}
@@ -2274,6 +2321,67 @@ export default function AdminPage() {
                 <>
                   <Copy className="h-4 w-4 mr-2" />
                   Copy Newsletter
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* BlueSky Post Modal */}
+      <Dialog open={isBlueSkyOpen} onOpenChange={setIsBlueSkyOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Globe className="h-5 w-5 text-sky-500" />
+              Generated BlueSky Post
+            </DialogTitle>
+            <DialogDescription>
+              Ready to share on BlueSky. The post includes a collaboration opportunity.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="mt-4 space-y-4">
+            {blueSkyContent && (
+              <>
+                <div className="bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800 rounded-lg p-4">
+                  <p className="text-base whitespace-pre-wrap">{blueSkyContent.post}</p>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {blueSkyContent.post.length}/300 characters
+                  </p>
+                </div>
+                
+                {blueSkyContent.collaborationMentioned && (
+                  <div className="text-sm text-muted-foreground">
+                    <strong>Collaboration highlighted:</strong> {blueSkyContent.collaborationMentioned}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsBlueSkyOpen(false)}
+              data-testid="button-close-bluesky"
+            >
+              Close
+            </Button>
+            <Button
+              onClick={copyBlueSky}
+              className="bg-sky-500 hover:bg-sky-600"
+              data-testid="button-copy-bluesky"
+            >
+              {copiedBlueSky ? (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy Post
                 </>
               )}
             </Button>

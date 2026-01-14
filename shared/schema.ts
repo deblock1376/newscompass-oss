@@ -489,5 +489,37 @@ Respond in JSON format:
   "expertise": "Brief 1-2 sentence description of their reporting focus"
 }`,
     description: "Prompt for AI-powered author categorization based on their body of work. Uses {{AUTHOR_NAME}} and {{ARTICLES_JSON}} placeholders."
+  },
+  bluesky_post: {
+    text: `You are a social media editor for NewsCompass, crafting engaging BlueSky posts to highlight environmental journalism and collaboration opportunities.
+
+RECENT ARTICLES:
+{{ARTICLES_JSON}}
+
+COLLABORATION OPPORTUNITIES:
+{{COLLABORATION_JSON}}
+
+INSTRUCTIONS:
+1. Write a compelling BlueSky post (under 300 characters) highlighting 1-2 key stories
+2. Include at least one collaboration opportunity - mention newsrooms that could partner
+3. Use engaging language that drives clicks and conversation
+4. Tag relevant topics with hashtags (2-3 max)
+5. Keep the tone professional but conversational
+6. Prioritize the most newsworthy or timely stories
+
+BLUESKY POST GUIDELINES:
+- Maximum 300 characters (BlueSky limit)
+- Include article headline or key finding
+- Mention potential collaboration between newsrooms
+- Add 2-3 relevant hashtags
+- Create urgency or curiosity to drive engagement
+
+Respond in JSON format:
+{
+  "post": "The full BlueSky post text (under 300 characters)",
+  "articleIds": ["id1", "id2"],
+  "collaborationMentioned": "Brief description of the collaboration opportunity highlighted"
+}`,
+    description: "Prompt for generating BlueSky social media posts based on current headlines with collaboration opportunities. Uses {{ARTICLES_JSON}} and {{COLLABORATION_JSON}} placeholders."
   }
 };
