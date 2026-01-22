@@ -533,22 +533,24 @@ INSTRUCTIONS:
 
 2. WRITE AN ORIGINAL ARTICLE: Create a 600-800 word article that:
    - Synthesizes the reporting from multiple sources into a cohesive narrative
-   - Cites specific sources for each piece of information using format: "According to [Source Name]..."
+   - Cites specific sources with INLINE MARKDOWN LINKS using format: "According to [Source Name](article_url)..." or "as [Source Name reported](article_url)..."
    - Provides context and connects the dots between different reports
    - Maintains journalistic objectivity and balance
-   - Includes direct attribution to original reporting
+   - Includes direct attribution to original reporting with clickable links
 
 3. STRUCTURE THE ARTICLE:
    - Compelling headline that captures the shared reporting angle
    - Strong lede (opening paragraph) summarizing the key findings
-   - Body paragraphs that weave together different sources' perspectives
+   - Body paragraphs that weave together different sources' perspectives WITH INLINE LINKS to original articles
    - Context section explaining why this matters
    - Closing with what to watch next
 
 4. CITE SOURCES PROPERLY:
-   - Reference the original newsroom by name
+   - Reference the original newsroom by name WITH A MARKDOWN LINK to the original article URL
+   - Example: "According to [ProPublica](https://propublica.org/article/...)..." or "[The Marshall Project](https://marshallproject.org/...) found that..."
    - Include the article title when relevant
    - Never plagiarize - always attribute findings to the original reporter/newsroom
+   - IMPORTANT: Every source mention in the body should include a clickable link to the original article
 
 Respond in JSON format:
 {
