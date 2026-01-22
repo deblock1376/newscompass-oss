@@ -15,6 +15,7 @@ import { useState, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
+import ReactMarkdown from "react-markdown";
 
 const CATEGORY_COLORS: Record<string, string> = {
   "Environment": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -711,8 +712,8 @@ export default function AuthorsPage() {
           ) : headlineCollabData ? (
             <div className="flex-1 overflow-y-auto pr-2">
               {headlineCollabData.summary && (
-                <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4 mb-4">
-                  <p className="text-sm">{headlineCollabData.summary}</p>
+                <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4 mb-4 prose prose-sm dark:prose-invert max-w-none prose-headings:text-purple-800 dark:prose-headings:text-purple-200 prose-headings:mt-2 prose-headings:mb-2 prose-p:my-2">
+                  <ReactMarkdown>{headlineCollabData.summary}</ReactMarkdown>
                 </div>
               )}
               
