@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSources } from "@/hooks/use-sources";
 import { Textarea } from "@/components/ui/textarea";
 import { trackEvent } from "@/lib/analytics";
+import ReactMarkdown from "react-markdown";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
@@ -52,6 +53,16 @@ export default function AdminPage() {
   const [isBlueSkyOpen, setIsBlueSkyOpen] = useState(false);
   const [blueSkyContent, setBlueSkyContent] = useState<{ post: string; articleIds: string[]; collaborationMentioned: string } | null>(null);
   const [copiedBlueSky, setCopiedBlueSky] = useState(false);
+  const [isSharedReportingOpen, setIsSharedReportingOpen] = useState(false);
+  const [sharedReportingContent, setSharedReportingContent] = useState<{
+    title: string;
+    content: string;
+    summary: string;
+    topicIdentified: string;
+    sourcesUsed: Array<{ name: string; articleTitle: string; url: string }>;
+    suggestedCategories: string[];
+  } | null>(null);
+  const [sharedReportingImageUrl, setSharedReportingImageUrl] = useState("");
   const [siteSettings, setSiteSettings] = useState({
     siteName: "",
     siteTagline: "",
@@ -281,6 +292,60 @@ export default function AdminPage() {
       });
     }
   };
+
+  const sharedReportingMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/shared-reporting");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setSharedReportingContent(data);
+      setSharedReportingImageUrl("");
+      setIsSharedReportingOpen(true);
+      toast({
+        title: "Article Generated",
+        description: `Found shared reporting on: ${data.topicIdentified}`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to generate shared reporting article",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const saveSharedReportingMutation = useMutation({
+    mutationFn: async (articleData: {
+      title: string;
+      content: string;
+      summary: string;
+      categories: string[];
+      imageUrl: string | null;
+    }) => {
+      const response = await apiRequest("POST", "/api/admin/shared-reporting/save", articleData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/articles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
+      setIsSharedReportingOpen(false);
+      setSharedReportingContent(null);
+      setSharedReportingImageUrl("");
+      toast({
+        title: "Article Saved",
+        description: "Shared reporting article has been saved successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save shared reporting article",
+        variant: "destructive",
+      });
+    },
+  });
 
   const updateSiteConfigMutation = useMutation({
     mutationFn: async (config: typeof siteSettings) => {
@@ -827,6 +892,16 @@ export default function AdminPage() {
               >
                 <Globe className={`h-4 w-4 mr-2 ${blueSkyMutation.isPending ? 'animate-pulse' : ''}`} />
                 {blueSkyMutation.isPending ? "Generating..." : "BlueSky"}
+              </Button>
+              <Button
+                variant="outline"
+                className="bg-purple-600 hover:bg-purple-700 text-white border-purple-600 hover:border-purple-700"
+                onClick={() => { trackEvent('generate_shared_reporting', 'admin', 'shared_reporting_button'); sharedReportingMutation.mutate(); }}
+                disabled={sharedReportingMutation.isPending}
+                data-testid="button-shared-reporting"
+              >
+                <Users className={`h-4 w-4 mr-2 ${sharedReportingMutation.isPending ? 'animate-pulse' : ''}`} />
+                {sharedReportingMutation.isPending ? "Analyzing..." : "Shared Reporting"}
               </Button>
               <Button
                 variant="outline"
@@ -2387,6 +2462,128 @@ export default function AdminPage() {
                 <>
                   <Copy className="h-4 w-4 mr-2" />
                   Copy Post
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Shared Reporting Article Modal */}
+      <Dialog open={isSharedReportingOpen} onOpenChange={setIsSharedReportingOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-purple-600" />
+              Shared Reporting Article
+            </DialogTitle>
+            <DialogDescription>
+              {sharedReportingContent?.topicIdentified && (
+                <>Topic identified: <strong>{sharedReportingContent.topicIdentified}</strong></>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="mt-4 space-y-4">
+            {sharedReportingContent && (
+              <>
+                <div>
+                  <Label className="text-sm font-medium">Headline</Label>
+                  <h2 className="text-xl font-bold mt-1">{sharedReportingContent.title}</h2>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Summary</Label>
+                  <p className="text-muted-foreground mt-1">{sharedReportingContent.summary}</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Article Content</Label>
+                  <div className="mt-2 bg-gray-50 dark:bg-gray-900 border rounded-lg p-4 prose prose-sm dark:prose-invert max-w-none">
+                    <ReactMarkdown>{sharedReportingContent.content}</ReactMarkdown>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Sources Used ({sharedReportingContent.sourcesUsed.length})</Label>
+                  <div className="mt-2 space-y-1">
+                    {sharedReportingContent.sourcesUsed.map((source, index) => (
+                      <div key={index} className="text-sm flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">{source.name}</Badge>
+                        <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline truncate">
+                          {source.articleTitle}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Suggested Categories</Label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {sharedReportingContent.suggestedCategories.map((cat) => (
+                      <Badge key={cat} variant="secondary">{cat}</Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="shared-reporting-image" className="text-sm font-medium">Article Image URL (optional)</Label>
+                  <Input
+                    id="shared-reporting-image"
+                    placeholder="https://example.com/image.jpg"
+                    value={sharedReportingImageUrl}
+                    onChange={(e) => setSharedReportingImageUrl(e.target.value)}
+                    className="mt-1"
+                  />
+                  {sharedReportingImageUrl && (
+                    <div className="mt-2">
+                      <img
+                        src={sharedReportingImageUrl}
+                        alt="Article preview"
+                        className="max-h-40 rounded-lg object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsSharedReportingOpen(false)}
+              data-testid="button-close-shared-reporting"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                trackEvent('save_shared_reporting', 'admin');
+                if (sharedReportingContent) {
+                  saveSharedReportingMutation.mutate({
+                    title: sharedReportingContent.title,
+                    content: sharedReportingContent.content,
+                    summary: sharedReportingContent.summary,
+                    categories: sharedReportingContent.suggestedCategories,
+                    imageUrl: sharedReportingImageUrl || null,
+                  });
+                }
+              }}
+              className="bg-purple-600 hover:bg-purple-700"
+              disabled={saveSharedReportingMutation.isPending}
+              data-testid="button-save-shared-reporting"
+            >
+              {saveSharedReportingMutation.isPending ? (
+                <>Saving...</>
+              ) : (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Save as Article
                 </>
               )}
             </Button>
