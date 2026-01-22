@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost } from "./services/openai";
+import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost, generateSharedReportingArticle } from "./services/openai";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -888,6 +888,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error generating BlueSky post:', error);
       res.status(500).json({ message: "Failed to generate BlueSky post" });
+    }
+  });
+
+  // Generate shared reporting article from recent headlines
+  app.post("/api/admin/shared-reporting", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    console.log('Shared reporting article generation endpoint hit');
+    
+    try {
+      // Filter out sources from hidden sections - only use main feed sources
+      const allSources = await storage.getSources();
+      const allSections = await storage.getSections();
+      
+      const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      const ajpSectionId = ajpSection?.id;
+      
+      const allowedSourceIds: string[] = [];
+      for (const source of allSources) {
+        const sourceSections = await storage.getSectionsBySource(source.id);
+        
+        // Exclude sources assigned to AJP
+        if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+          continue;
+        }
+        
+        if (sourceSections.length === 0) {
+          allowedSourceIds.push(source.id);
+        } else {
+          const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+          if (hasNonHiddenSection) {
+            allowedSourceIds.push(source.id);
+          }
+        }
+      }
+      
+      const filters: any = {
+        limit: 50,
+        daysBack: 7,
+        sourceIds: allowedSourceIds
+      };
+
+      console.log('Getting recent articles for shared reporting...');
+      const articles = await storage.getArticles(filters);
+      console.log('Found articles:', articles.length);
+      
+      if (articles.length < 3) {
+        return res.status(400).json({
+          message: "Not enough articles available for shared reporting. Need at least 3 articles from the past 7 days."
+        });
+      }
+
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+
+      console.log('Calling Claude for shared reporting article generation...');
+      const sharedReportingResult = await generateSharedReportingArticle(
+        articlesWithSourceNames.map(article => ({
+          id: article.id,
+          title: article.title,
+          summary: article.summary,
+          content: article.content,
+          publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+          sourceName: article.sourceName,
+          sourceUrl: article.sourceUrl,
+          categories: article.categories || []
+        }))
+      );
+      console.log('Shared reporting article generation completed successfully');
+
+      if (!sharedReportingResult.content || !sharedReportingResult.title) {
+        return res.status(500).json({
+          message: "Failed to generate shared reporting article. Please try again."
+        });
+      }
+
+      res.json(sharedReportingResult);
+    } catch (error) {
+      console.error('Error generating shared reporting article:', error);
+      res.status(500).json({ message: "Failed to generate shared reporting article" });
+    }
+  });
+
+  // Save a shared reporting article as a regular article
+  app.post("/api/admin/shared-reporting/save", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const { title, content, summary, categories, imageUrl } = req.body;
+
+      if (!title || !content) {
+        return res.status(400).json({ message: "Title and content are required" });
+      }
+
+      // Create the article - use a special source for shared reporting
+      let sharedReportingSource = await storage.getSourceByName("Shared Reporting");
+      
+      if (!sharedReportingSource) {
+        // Create the shared reporting source if it doesn't exist
+        sharedReportingSource = await storage.createSource({
+          name: "Shared Reporting",
+          url: "/shared-reporting",
+          rssUrl: null,
+          categories: ["Shared Reporting"],
+          isActive: "true"
+        });
+      }
+
+      const article = await storage.createArticle({
+        title,
+        summary: summary || null,
+        content,
+        sourceId: sharedReportingSource.id,
+        sourceUrl: `/shared-reporting/${Date.now()}`,
+        categories: Array.isArray(categories) ? categories : [],
+        imageUrl: imageUrl || null,
+        showImage: !!imageUrl,
+        publishedAt: new Date()
+      });
+
+      console.log('Saved shared reporting article:', article.id);
+      res.status(201).json(article);
+    } catch (error) {
+      console.error('Error saving shared reporting article:', error);
+      res.status(500).json({ message: "Failed to save shared reporting article" });
     }
   });
 

@@ -23,6 +23,7 @@ export interface IStorage {
   updateSource(id: string, updates: Partial<InsertSource>): Promise<Source | undefined>;
   deleteSource(id: string): Promise<boolean>;
   getSourceName(sourceId: string | null): Promise<string>;
+  getSourceByName(name: string): Promise<Source | undefined>;
 
   // Authors
   getAuthors(filters?: { limit?: number; offset?: number; excludeHiddenSections?: boolean }): Promise<(Author & { sourceIds?: string[] })[]>;
@@ -494,6 +495,11 @@ export class DatabaseStorage implements IStorage {
     if (!sourceId) return 'Unknown Source';
     const source = await this.getSource(sourceId);
     return source?.name || 'Unknown Source';
+  }
+
+  async getSourceByName(name: string): Promise<Source | undefined> {
+    const result = await db.select().from(sources).where(eq(sources.name, name));
+    return result[0] || undefined;
   }
 
   // Admin functions

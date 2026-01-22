@@ -587,3 +587,97 @@ export async function generateBlueSkyPost(articles: Array<{
     };
   }
 }
+
+export interface SharedReportingResponse {
+  title: string;
+  content: string;
+  summary: string;
+  topicIdentified: string;
+  sourcesUsed: Array<{ name: string; articleTitle: string; url: string }>;
+  suggestedCategories: string[];
+}
+
+/**
+ * Generates a synthesized article based on shared reporting from multiple news sources
+ * Identifies the most-covered topic and creates original content citing sources
+ */
+export async function generateSharedReportingArticle(articles: Array<{
+  id: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  sourceName: string;
+  sourceUrl: string;
+  publishedAt: Date;
+  categories: string[];
+}>): Promise<SharedReportingResponse> {
+  if (articles.length < 3) {
+    return {
+      title: '',
+      content: '',
+      summary: '',
+      topicIdentified: '',
+      sourcesUsed: [],
+      suggestedCategories: []
+    };
+  }
+
+  // Prepare articles for analysis
+  const articlesForAnalysis = articles.slice(0, 50).map(article => ({
+    id: article.id,
+    title: article.title,
+    summary: article.summary ? article.summary.substring(0, 300) : '',
+    source: article.sourceName,
+    sourceUrl: article.sourceUrl || '',
+    publishedAt: article.publishedAt.toISOString(),
+    categories: article.categories
+  }));
+
+  // Fetch prompt from database with fallback to default
+  const promptTemplate = await storage.getPrompt('shared_reporting');
+  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 4000,
+      messages: [
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      system: "You are an experienced news editor synthesizing coverage from multiple news organizations. Create original, professional journalism that cites sources appropriately. Always respond with valid JSON."
+    });
+
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
+
+    return {
+      title: typeof result.title === 'string' ? result.title : 'Shared Reporting: Multi-Source Coverage',
+      content: typeof result.content === 'string' ? result.content : '',
+      summary: typeof result.summary === 'string' ? result.summary : '',
+      topicIdentified: typeof result.topicIdentified === 'string' ? result.topicIdentified : 'General News',
+      sourcesUsed: Array.isArray(result.sourcesUsed) 
+        ? result.sourcesUsed.map((s: any) => ({
+            name: String(s.name || 'Unknown'),
+            articleTitle: String(s.articleTitle || ''),
+            url: String(s.url || '')
+          }))
+        : [],
+      suggestedCategories: Array.isArray(result.suggestedCategories) ? result.suggestedCategories : []
+    };
+
+  } catch (error) {
+    console.error('Error generating shared reporting article with Anthropic:', error);
+    
+    return {
+      title: '',
+      content: '',
+      summary: '',
+      topicIdentified: '',
+      sourcesUsed: [],
+      suggestedCategories: []
+    };
+  }
+}
