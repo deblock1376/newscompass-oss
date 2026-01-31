@@ -311,7 +311,7 @@ TITLE: {{TITLE}}
 CONTENT: {{CONTENT}}
 
 AVAILABLE CATEGORIES:
-- Data Centers: Articles about server farms, tech infrastructure, digital infrastructure environmental impact
+- Data Centers: Articles about data centers, server farms, AI infrastructure, cloud computing facilities, hyperscale data centers, tech infrastructure energy consumption, cooling systems, power usage effectiveness (PUE), digital infrastructure environmental impact, AI power demands, crypto mining facilities
 - Climate: Articles about climate change, global warming, carbon emissions, climate policy
 - Energy: Articles about renewable energy, fossil fuels, utilities, power generation, energy policy
 - Water: Articles about water rights, drought, water pollution, water infrastructure, water policy
@@ -320,11 +320,17 @@ AVAILABLE CATEGORIES:
 - Wildlife: Articles about animals, wildlife protection, habitat preservation, endangered animals, poaching, animal conservation efforts
 - Environment: General environmental topics that don't fit other categories (use as catch-all)
 
+IMPORTANT FILTERING RULES:
+1. SKIP pure political stories (elections, campaigns, partisan debates, political scandals) that have NO environmental angle
+2. Only include political content if it directly relates to environmental policy, regulation, or environmental impact
+3. This is an environmental journalism feed - articles should have a clear environmental, conservation, or natural resource connection
+
 INSTRUCTIONS:
-1. Select ALL categories that are relevant (an article can have multiple categories)
-2. Be generous but accurate - if it's clearly related, include it
-3. Always include at least "Environment" if no other category fits
-4. Return as a JSON array of category names
+1. First, assess if the article has an environmental connection. If it's purely political with no environmental angle, return an empty categories array.
+2. Select ALL categories that are relevant (an article can have multiple categories)
+3. Be generous but accurate - if it's clearly related to environment, include it
+4. Always include at least "Environment" if the article is environmental but no specific category fits
+5. Return as a JSON array of category names
 
 Respond in JSON format:
 {
