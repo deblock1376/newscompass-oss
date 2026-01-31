@@ -62,6 +62,7 @@ Preferred communication style: Simple, everyday language.
 - **Admin Site Settings**: Configure site name, tagline, description, logo URL, and primary color via the admin panel Settings tab.
 - **Admin-Configurable Categories**: Create, edit, and delete categories via the admin panel instead of hardcoded values.
 - **Shared Reporting Article Generation**: AI-powered feature to analyze recent articles from multiple newsrooms, identify the most-covered topic, and generate a synthesized article with proper source citations that can be saved as a regular article.
+- **Scheduled Scraping**: Cron endpoint (/api/cron/scrape) for automated article gathering using CRON_SECRET authentication.
 
 # External Dependencies
 
