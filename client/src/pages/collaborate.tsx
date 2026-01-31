@@ -8,16 +8,21 @@ import { Badge } from "@/components/ui/badge";
 import { Users, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+type Actionability = "time-sensitive" | "act-this-week" | "monitoring-only";
+
 interface CollaborationOpportunity {
   topic: string;
   feedsInvolved: string[];
   opportunity: string;
   impact: string;
+  actionability?: Actionability;
+  recencyNote?: string;
 }
 
 interface CollaborationResponse {
   opportunities: CollaborationOpportunity[];
   summary: string;
+  generatedAt?: string;
 }
 
 function renderMarkdown(text: string): string {
@@ -240,6 +245,22 @@ export default function Collaborate() {
                       {index + 1}
                     </span>
                     <span className="flex-1">{opportunity.topic}</span>
+                    {opportunity.actionability && (
+                      <Badge 
+                        className={`text-xs ${
+                          opportunity.actionability === 'time-sensitive' 
+                            ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+                            : opportunity.actionability === 'act-this-week'
+                            ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300'
+                            : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                        }`}
+                        data-testid={`actionability-badge-${index}`}
+                      >
+                        {opportunity.actionability === 'time-sensitive' ? '🔥 Time-Sensitive' 
+                          : opportunity.actionability === 'act-this-week' ? '⏰ Act This Week'
+                          : '👀 Monitoring Only'}
+                      </Badge>
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -263,6 +284,14 @@ export default function Collaborate() {
                     <h4 className="font-semibold text-sm text-muted-foreground mb-2">Potential Audience Impact</h4>
                     <p className="text-foreground" data-testid={`impact-text-${index}`}>{opportunity.impact}</p>
                   </div>
+                  
+                  {opportunity.recencyNote && (
+                    <div className="pt-2 border-t border-border">
+                      <p className="text-sm text-muted-foreground italic" data-testid={`recency-note-${index}`}>
+                        📅 {opportunity.recencyNote}
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

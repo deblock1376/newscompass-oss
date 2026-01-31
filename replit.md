@@ -46,7 +46,9 @@ Preferred communication style: Simple, everyday language.
 - **Article Scraping**: Automated content aggregation and AI categorization.
 - **AI-Powered Chat Widget**: Claude-powered chat for article analysis.
 - **Article Curation**: AI editorial analysis for scoring and featured stories.
-- **Collaboration Analysis**: Identifies partnership opportunities between newsrooms.
+- **Collaboration Analysis**: Enhanced AI-powered newsroom partnership identification using beat map pre-computation, recency scoring, and actionability levels (time-sensitive, act-this-week, monitoring-only).
+- **Beat Map System**: Pre-computes newsroom coverage patterns by aggregating article categories, identifying shared beats where 2+ newsrooms have coverage.
+- **Source Diversity**: Admin-configurable interleaving algorithm that spaces out articles from the same organization in the feed.
 - **Search & Filtering**: Advanced filtering by categories, sources, and search terms with AI-suggested queries.
 - **Section Organization**: Custom sections to group and display articles, including isolated sections for specific content like AJP.
 - **Manual Headline Editing**: Admin capability to override article headlines.

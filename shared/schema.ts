@@ -342,19 +342,43 @@ Respond in JSON format:
   collaboration: {
     text: `You are analyzing a collection of RSS feeds from independent local newsrooms spanning the past 30 days. Your task is to identify 5-8 specific collaboration opportunities that could strengthen reporting, extend reach, or deepen coverage.
 
-IMPORTANT: When analyzing articles, give significantly more weight to stories published in the past 7 days. Recent stories should be prioritized for collaboration opportunities as they represent current momentum and active coverage that newsrooms can act on immediately.
+NEWSROOM BEAT MAP (pre-computed from categorized articles):
+{{NEWSROOM_BEAT_MAP}}
+
+This map shows which newsrooms are already covering which beats.
+Use it as your primary signal for where collaboration potential exists.
+Do NOT re-derive beat assignments from the article text — trust this map
+and focus on identifying what the newsrooms could *do together*.
+
+RECENCY SCORING RULES:
+When evaluating collaboration potential, apply these tiers to each article:
+- Published within 7 days: Actionability score = 2x base score. These represent
+  active coverage the newsrooms can act on NOW.
+- Published 8–14 days ago: Actionability score = 1x base score. Still relevant
+  but momentum is fading — flag these as "act this week or lose the window."
+- Published 15–30 days ago: Actionability score = 0.5x base score. Useful for
+  identifying ongoing beats but not for time-sensitive collaboration pitches.
+- If a beat has ZERO articles in the 0–14 day range, label the opportunity as
+  "monitoring only" regardless of older coverage volume.
 
 Instructions:
 
-Review all articles across the feeds, prioritizing recent coverage.
+Review the NEWSROOM BEAT MAP to identify beats where 2+ newsrooms have active coverage.
 
-Detect shared themes, overlapping beats, or geographic intersections where two or more outlets are reporting on related issues.
+Cross-reference with the articles below to find specific stories where combined
+resources or joint investigations would produce stronger journalism (e.g., multiple
+communities facing the same policy issue, regional environmental concerns,
+overlapping political coverage).
 
-Highlight stories where combined resources or joint investigations would produce stronger journalism (e.g., multiple communities facing the same policy issue, regional environmental concerns, overlapping political coverage).
+Apply RECENCY SCORING RULES when ranking opportunities. Prioritize opportunities
+driven by recent articles. Clearly flag which opportunities are time-sensitive
+vs. longer-term.
 
-Identify potential network-wide angles, where individual local stories could connect into a larger regional or national trend.
+Identify potential network-wide angles, where individual local stories could
+connect into a larger regional or national trend.
 
-Generate 5-8 diverse collaboration opportunities, focusing on the most actionable and timely ideas.
+Generate 5-8 diverse collaboration opportunities, focusing on the most actionable
+and timely ideas.
 
 Suggest specific collaboration formats, such as:
 
@@ -378,14 +402,16 @@ Respond in JSON format:
       "topic": "The shared issue/theme",
       "feedsInvolved": ["Newsroom 1", "Newsroom 2"],
       "opportunity": "What they could do together",
-      "impact": "Why it matters if they collaborate"
+      "impact": "Why it matters if they collaborate",
+      "actionability": "time-sensitive | act-this-week | monitoring-only",
+      "recencyNote": "Brief note on the age of the driving articles"
     }
   ],
   "summary": "A comprehensive markdown-formatted analysis (500-700 words) that introduces the collaboration opportunities, explains patterns found across feeds, highlights the most promising partnerships with emphasis on recent stories, and provides actionable next steps. IMPORTANT: Throughout your summary, cite specific articles using markdown link format [Article Title](sourceUrl) when discussing stories or patterns. Reference actual articles from the data to make your analysis concrete and actionable. Emphasize which opportunities are most timely based on recent coverage. Structure with headers (## and ###), bullet points, and clear sections for readability."
 }
 
 Tone & Style: Be concise but insightful. Focus on actionable opportunities that newsrooms could realistically pursue in the next few weeks. Avoid generic recommendations; tie each suggestion directly to coverage patterns visible in the feeds and cite specific articles with links. Prioritize recent stories to maximize relevance and momentum.`,
-    description: "Prompt for AI-powered newsroom collaboration analysis. Uses {{ARTICLES_JSON}} placeholder for article data. Identifies partnership opportunities between newsrooms."
+    description: "Prompt for AI-powered newsroom collaboration analysis. Uses {{NEWSROOM_BEAT_MAP}} and {{ARTICLES_JSON}} placeholders. Identifies time-sensitive partnership opportunities between newsrooms."
   },
   category_summary: {
     text: `You are an environmental journalism editor creating a brief, engaging summary of recent coverage in a specific topic area. Your goal is to help readers quickly understand what's happening in this category.

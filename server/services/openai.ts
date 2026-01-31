@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { storage } from "../storage";
+import { BeatMap } from "./beatMap";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -115,42 +116,52 @@ export async function curateArticles(articles: Array<{
   }
 }
 
+export type Actionability = "time-sensitive" | "act-this-week" | "monitoring-only";
+
 export interface CollaborationOpportunity {
   topic: string;
   feedsInvolved: string[];
   opportunity: string;
   impact: string;
+  actionability: Actionability;
+  recencyNote: string;
 }
 
 export interface CollaborationResponse {
   opportunities: CollaborationOpportunity[];
   summary: string;
+  generatedAt?: string;
 }
 
 /**
  * Analyzes articles across RSS feeds to identify collaboration opportunities for newsrooms
+ * Uses the pre-computed beat map for more targeted analysis
  */
-export async function analyzeCollaboration(articles: Array<{
-  id: string;
-  title: string;
-  summary: string | null;
-  content: string | null;
-  publishedAt: Date;
-  sourceName: string;
-  sourceUrl?: string;
-  categories: string[];
-}>): Promise<CollaborationResponse> {
+export async function analyzeCollaboration(
+  articles: Array<{
+    id: string;
+    title: string;
+    summary: string | null;
+    content: string | null;
+    publishedAt: Date;
+    sourceName: string;
+    sourceUrl?: string;
+    categories: string[];
+  }>,
+  beatMap?: BeatMap
+): Promise<CollaborationResponse> {
   if (articles.length === 0) {
     return {
       opportunities: [],
-      summary: "No articles available for collaboration analysis."
+      summary: "No articles available for collaboration analysis.",
+      generatedAt: new Date().toISOString()
     };
   }
 
   const articlesForAnalysis = articles.map(article => ({
+    id: article.id,
     title: article.title,
-    summary: article.summary ? article.summary.substring(0, 300) : '',
-    source: article.sourceName,
+    sourceName: article.sourceName,
     sourceUrl: article.sourceUrl || '',
     publishedAt: article.publishedAt.toISOString(),
     categories: article.categories
@@ -158,23 +169,39 @@ export async function analyzeCollaboration(articles: Array<{
 
   // Fetch prompt from database with fallback to default
   const promptTemplate = await storage.getPrompt('collaboration');
-  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+  let prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+  
+  // Inject beat map if available
+  if (beatMap) {
+    // Check if prompt has the placeholder
+    if (prompt.includes('{{NEWSROOM_BEAT_MAP}}')) {
+      prompt = prompt.replace('{{NEWSROOM_BEAT_MAP}}', JSON.stringify(beatMap, null, 2));
+    } else {
+      // Legacy prompt without placeholder - prepend beat map context
+      const beatMapContext = `\nNEWSROOM BEAT MAP (pre-computed from categorized articles):\n${JSON.stringify(beatMap, null, 2)}\n\nUse this map to identify where collaboration potential exists based on shared beats.\n\n`;
+      prompt = beatMapContext + prompt;
+    }
+  } else {
+    prompt = prompt.replace('{{NEWSROOM_BEAT_MAP}}', 'Beat map not available - analyze articles directly.');
+  }
 
   try {
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-20250514",
-      max_tokens: 3000,
+      max_tokens: 4096,
       messages: [
         {
           role: "user",
           content: prompt
         }
       ],
-      system: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic collaboration opportunities. Always respond with valid JSON."
+      system: "You are an expert media consultant specializing in collaborative journalism and local news networks. Analyze articles to find realistic, time-sensitive collaboration opportunities. Always respond with valid JSON."
     });
 
     const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
     const result = JSON.parse(extractJSON(responseText));
+
+    const validActionabilities: Actionability[] = ["time-sensitive", "act-this-week", "monitoring-only"];
 
     const collaborationResponse: CollaborationResponse = {
       opportunities: Array.isArray(result.opportunities) 
@@ -184,12 +211,17 @@ export async function analyzeCollaboration(articles: Array<{
               ? opp.feedsInvolved.filter((f: any) => typeof f === 'string' && f.trim())
               : [],
             opportunity: String(opp.opportunity || 'No details provided'),
-            impact: String(opp.impact || 'Impact not specified')
+            impact: String(opp.impact || 'Impact not specified'),
+            actionability: validActionabilities.includes(opp.actionability) 
+              ? opp.actionability 
+              : 'monitoring-only' as Actionability,
+            recencyNote: String(opp.recencyNote || '')
           }))
         : [],
       summary: typeof result.summary === 'string' && result.summary.trim()
         ? result.summary
-        : 'Collaboration analysis completed.'
+        : 'Collaboration analysis completed.',
+      generatedAt: new Date().toISOString()
     };
 
     return collaborationResponse;
@@ -199,7 +231,8 @@ export async function analyzeCollaboration(articles: Array<{
     
     return {
       opportunities: [],
-      summary: 'Collaboration analysis unavailable at this time. Please try again later.'
+      summary: 'Collaboration analysis unavailable at this time. Please try again later.',
+      generatedAt: new Date().toISOString()
     };
   }
 }

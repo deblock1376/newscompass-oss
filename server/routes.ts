@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
 import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost, generateSharedReportingArticle } from "./services/openai";
+import { generateBeatMap } from "./services/beatMap";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -265,6 +266,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Collaboration analysis route
   app.get("/api/collaborate", async (req, res) => {
     console.log('Collaboration endpoint hit:', req.url);
+    const debug = req.query.debug === "true";
+    
     try {
       const { limit = 200 } = req.query;
       
@@ -311,6 +314,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sourceIds: allowedSourceIds
       };
 
+      // Generate beat map with same filters for consistency
+      console.log('Generating beat map with filters...');
+      const beatMap = await generateBeatMap({
+        sourceIds: allowedSourceIds,
+        daysBack: 30,
+        limit: parseInt(limit as string)
+      });
+      console.log('Beat map generated:', beatMap.sharedBeats.length, 'shared beats');
+
       console.log('Getting articles for collaboration analysis with filters:', filters);
       const articles = await storage.getArticles(filters);
       console.log('Found articles:', articles.length);
@@ -318,7 +330,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (articles.length === 0) {
         return res.json({
           opportunities: [],
-          summary: "No articles available for collaboration analysis."
+          summary: "No articles available for collaboration analysis.",
+          generatedAt: new Date().toISOString()
         });
       }
 
@@ -331,7 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       console.log('Articles with source names ready');
 
-      console.log('Calling OpenAI for collaboration analysis...');
+      console.log('Calling Claude for collaboration analysis with beat map...');
       let collaborationResult;
       try {
         collaborationResult = await analyzeCollaboration(
@@ -344,19 +357,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
             sourceName: article.sourceName,
             sourceUrl: article.sourceUrl,
             categories: article.categories || []
-          }))
+          })),
+          beatMap
         );
         console.log('Collaboration analysis completed successfully');
       } catch (analysisError) {
         console.error('Collaboration analysis failed:', analysisError);
         collaborationResult = {
           opportunities: [],
-          summary: 'Collaboration analysis unavailable at this time. Please try again later.'
+          summary: 'Collaboration analysis unavailable at this time. Please try again later.',
+          generatedAt: new Date().toISOString()
         };
       }
 
       console.log('Returning collaboration opportunities:', collaborationResult.opportunities.length);
-      res.json(collaborationResult);
+      res.json({
+        ...collaborationResult,
+        ...(debug && {
+          beatMap,
+          articleCount: articles.length,
+          sharedBeatCount: beatMap.sharedBeats.length,
+        }),
+      });
     } catch (error) {
       console.error('Error analyzing collaboration:', error);
       res.status(500).json({ message: "Failed to analyze collaboration opportunities" });
