@@ -124,7 +124,25 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed guides on deploying to:
 | `GET /api/sections` | List content sections |
 | `GET /api/categories` | List available categories |
 | `POST /api/scrape` | Trigger article scraping |
+| `POST /api/cron/scrape` | Scheduled scraping (requires CRON_SECRET) |
 | `GET /api/health` | Health check endpoint |
+
+## Scheduled Scraping (Cron)
+
+To automatically gather articles on a schedule, use the `/api/cron/scrape` endpoint:
+
+1. Set the `CRON_SECRET` environment variable to a secure random string
+2. Configure your scheduler (Replit Scheduled Deployments, cron, etc.) to run:
+
+```bash
+curl -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://your-app-url/api/cron/scrape
+```
+
+**For Replit users:**
+1. Go to Deployments → Scheduled
+2. Set your schedule (e.g., "Every day at 6 AM")
+3. Run command: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://your-app.replit.app/api/cron/scrape`
+4. Add `CRON_SECRET` to your deployment secrets
 
 ## Contributing
 

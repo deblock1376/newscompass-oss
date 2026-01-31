@@ -384,13 +384,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Scraping routes
+  // Scraping routes (admin only)
   app.post("/api/scrape", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
     try {
       await scraper.scrapeAllSources();
       res.json({ message: "Scraping completed successfully" });
     } catch (error) {
       res.status(500).json({ message: "Scraping failed" });
+    }
+  });
+
+  // Scheduled/Cron scraping endpoint - uses CRON_SECRET for authentication
+  app.post("/api/cron/scrape", async (req, res) => {
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = req.headers.authorization;
+    
+    // Validate CRON_SECRET is configured
+    if (!cronSecret) {
+      console.error("CRON_SECRET environment variable not configured");
+      return res.status(500).json({ message: "Cron endpoint not configured" });
+    }
+    
+    // Validate authorization header
+    if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    
+    try {
+      console.log("Starting scheduled scrape...");
+      await scraper.scrapeAllSources();
+      console.log("Scheduled scrape completed successfully");
+      res.json({ message: "Scheduled scraping completed successfully", timestamp: new Date().toISOString() });
+    } catch (error) {
+      console.error("Scheduled scrape failed:", error);
+      res.status(500).json({ message: "Scheduled scraping failed" });
     }
   });
 
@@ -437,6 +467,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/scrape/:sourceId", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
     try {
       await scraper.scrapeSource(req.params.sourceId);
       res.json({ message: "Source scraped successfully" });
