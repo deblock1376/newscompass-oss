@@ -88,6 +88,7 @@ export const siteConfig = pgTable("site_config", {
   logoUrl: text("logo_url"),
   primaryColor: text("primary_color").default("#22c55e"),
   setupCompleted: boolean("setup_completed").default(false),
+  sourceDiversity: boolean("source_diversity").default(true),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

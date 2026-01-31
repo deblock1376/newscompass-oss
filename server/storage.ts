@@ -15,6 +15,42 @@ function parsePgArray(value: any): string[] {
   return [];
 }
 
+// Helper to interleave articles by source for feed diversity
+// This spaces out articles from the same source so they don't appear consecutively
+function interleaveArticlesBySource<T extends { sourceId: string | null }>(articles: T[]): T[] {
+  if (articles.length <= 2) return articles;
+  
+  // Group articles by sourceId
+  const sourceGroups = new Map<string, T[]>();
+  for (const article of articles) {
+    const key = article.sourceId || 'unknown';
+    if (!sourceGroups.has(key)) {
+      sourceGroups.set(key, []);
+    }
+    sourceGroups.get(key)!.push(article);
+  }
+  
+  // Create result array by round-robin picking from each source
+  const result: T[] = [];
+  const sources = Array.from(sourceGroups.keys());
+  let hasMore = true;
+  let index = 0;
+  
+  while (hasMore) {
+    hasMore = false;
+    for (const sourceKey of sources) {
+      const group = sourceGroups.get(sourceKey)!;
+      if (index < group.length) {
+        result.push(group[index]);
+        if (index + 1 < group.length) hasMore = true;
+      }
+    }
+    index++;
+  }
+  
+  return result;
+}
+
 export interface IStorage {
   // Sources
   getSources(): Promise<Source[]>;
@@ -45,6 +81,7 @@ export interface IStorage {
     limit?: number;
     offset?: number;
     daysBack?: number;
+    sourceDiversity?: boolean;
   }): Promise<Article[]>;
   getArticle(id: string): Promise<Article | undefined>;
   createArticle(article: InsertArticle): Promise<Article>;
@@ -413,6 +450,7 @@ export class DatabaseStorage implements IStorage {
     limit?: number;
     offset?: number;
     daysBack?: number;
+    sourceDiversity?: boolean;
   }): Promise<Article[]> {
     console.log('[DEBUG] getArticles called with filters:', JSON.stringify(filters, null, 2));
     let query = db.select().from(articles);
@@ -470,7 +508,14 @@ export class DatabaseStorage implements IStorage {
       query = query.limit(filters.limit) as any;
     }
 
-    return await query;
+    const result = await query;
+    
+    // Apply source diversity interleaving if enabled (defaults to true if not specified)
+    if (filters?.sourceDiversity !== false) {
+      return interleaveArticlesBySource(result);
+    }
+    
+    return result;
   }
 
   async getArticle(id: string): Promise<Article | undefined> {

@@ -68,7 +68,8 @@ export default function AdminPage() {
     siteTagline: "",
     siteDescription: "",
     logoUrl: "",
-    primaryColor: "#22c55e"
+    primaryColor: "#22c55e",
+    sourceDiversity: true
   });
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategoryForm, setNewCategoryForm] = useState({ name: "", slug: "", emoji: "📰", color: "#6b7280" });
@@ -137,7 +138,8 @@ export default function AdminPage() {
         siteTagline: siteConfig.siteTagline || "",
         siteDescription: siteConfig.siteDescription || "",
         logoUrl: siteConfig.logoUrl || "",
-        primaryColor: siteConfig.primaryColor || "#22c55e"
+        primaryColor: siteConfig.primaryColor || "#22c55e",
+        sourceDiversity: siteConfig.sourceDiversity !== false
       });
     }
   }, [siteConfig]);
@@ -1855,6 +1857,26 @@ export default function AdminPage() {
                           data-testid="input-primary-color-text"
                         />
                       </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="source-diversity" className="flex items-center gap-2">
+                      Source Diversity
+                      <span className="text-xs text-muted-foreground">(space out articles from the same organization)</span>
+                    </Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="source-diversity"
+                        type="checkbox"
+                        checked={siteSettings.sourceDiversity}
+                        onChange={(e) => setSiteSettings({ ...siteSettings, sourceDiversity: e.target.checked })}
+                        className="w-5 h-5 rounded border-gray-300"
+                        data-testid="checkbox-source-diversity"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {siteSettings.sourceDiversity ? "Enabled - articles are interleaved to show variety" : "Disabled - articles appear in chronological order"}
+                      </span>
                     </div>
                   </div>
                   

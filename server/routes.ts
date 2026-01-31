@@ -113,6 +113,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (categories) filters.categories = (categories as string).split(",");
       if (limit) filters.limit = parseInt(limit as string);
       if (offset) filters.offset = parseInt(offset as string);
+      
+      // Check site config for source diversity setting
+      const config = await storage.getSiteConfig();
+      filters.sourceDiversity = config?.sourceDiversity !== false;
 
       // If sourceIds are explicitly provided (from user filtering), use them
       if (sourceIds) {
