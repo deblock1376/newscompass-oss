@@ -84,6 +84,7 @@ export interface IStorage {
     sourceDiversity?: boolean;
   }): Promise<Article[]>;
   getArticle(id: string): Promise<Article | undefined>;
+  getArticleBySourceUrl(sourceUrl: string): Promise<Article | undefined>;
   createArticle(article: InsertArticle): Promise<Article>;
   getArticlesBySourceId(sourceId: string): Promise<Article[]>;
   searchArticles(query: string): Promise<Article[]>;
@@ -520,6 +521,11 @@ export class DatabaseStorage implements IStorage {
 
   async getArticle(id: string): Promise<Article | undefined> {
     const result = await db.select().from(articles).where(eq(articles.id, id));
+    return result[0] || undefined;
+  }
+
+  async getArticleBySourceUrl(sourceUrl: string): Promise<Article | undefined> {
+    const result = await db.select().from(articles).where(eq(articles.sourceUrl, sourceUrl));
     return result[0] || undefined;
   }
 

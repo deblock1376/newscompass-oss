@@ -15,6 +15,7 @@ import Section from "@/pages/section";
 import Authors from "@/pages/authors";
 import Author from "@/pages/author";
 import Admin from "@/pages/admin";
+import SharedReportingArticle from "@/pages/shared-reporting-article";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/authors" component={Authors} />
       <Route path="/author/:slug" component={Author} />
       <Route path="/admin" component={Admin} />
+      <Route path="/shared-reporting/:timestamp" component={SharedReportingArticle} />
       <Route component={NotFound} />
     </Switch>
   );

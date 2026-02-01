@@ -397,6 +397,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get shared reporting article by timestamp ID
+  app.get("/api/shared-reporting/:timestamp", async (req, res) => {
+    try {
+      const { timestamp } = req.params;
+      const sourceUrl = `/shared-reporting/${timestamp}`;
+      const article = await storage.getArticleBySourceUrl(sourceUrl);
+      if (!article) {
+        return res.status(404).json({ message: "Shared reporting article not found" });
+      }
+      // Also get the source info
+      const source = article.sourceId ? await storage.getSource(article.sourceId) : null;
+      res.json({ ...article, source });
+    } catch (error) {
+      console.error("Error fetching shared reporting article:", error);
+      res.status(500).json({ message: "Failed to fetch shared reporting article" });
+    }
+  });
+
   app.post("/api/articles", async (req, res) => {
     try {
       const validatedData = insertArticleSchema.parse(req.body);
