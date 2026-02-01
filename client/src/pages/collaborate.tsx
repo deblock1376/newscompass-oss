@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import Header from "@/components/header";
 import SourceManagerModal from "@/components/source-manager-modal";
 import ChatWidget from "@/components/chat-widget";
@@ -206,6 +207,10 @@ export default function Collaborate() {
               <p className="text-muted-foreground">Strategic partnerships across newsrooms for stronger journalism</p>
             </div>
           </div>
+          <Link href="/authors" className="inline-flex items-center gap-2 text-green-600 hover:text-green-700 font-medium mb-4">
+            <Users className="w-4 h-4" />
+            Browse Authors & Journalists
+          </Link>
         </div>
 
         {collaborationData?.summary && (

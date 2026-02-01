@@ -220,7 +220,7 @@ export default function Header({ onOpenSourceManager }: HeaderProps) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Link href="/authors">
+            <Link href="/collaborate">
               <Button
                 variant="outline"
                 size="sm"
