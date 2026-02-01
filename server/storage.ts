@@ -85,6 +85,7 @@ export interface IStorage {
   }): Promise<Article[]>;
   getArticle(id: string): Promise<Article | undefined>;
   getArticleBySourceUrl(sourceUrl: string): Promise<Article | undefined>;
+  getSharedReportingArticles(limit?: number): Promise<Article[]>;
   createArticle(article: InsertArticle): Promise<Article>;
   getArticlesBySourceId(sourceId: string): Promise<Article[]>;
   searchArticles(query: string): Promise<Article[]>;
@@ -527,6 +528,15 @@ export class DatabaseStorage implements IStorage {
   async getArticleBySourceUrl(sourceUrl: string): Promise<Article | undefined> {
     const result = await db.select().from(articles).where(eq(articles.sourceUrl, sourceUrl));
     return result[0] || undefined;
+  }
+
+  async getSharedReportingArticles(limit: number = 5): Promise<Article[]> {
+    const result = await db.select()
+      .from(articles)
+      .where(sql`${articles.sourceUrl} LIKE '/shared-reporting/%'`)
+      .orderBy(desc(articles.publishedAt))
+      .limit(limit);
+    return result;
   }
 
   async createArticle(insertArticle: InsertArticle): Promise<Article> {

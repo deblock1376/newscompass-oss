@@ -415,6 +415,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get recent shared reporting articles for sidebar
+  app.get("/api/shared-reporting", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 5;
+      const articles = await storage.getSharedReportingArticles(limit);
+      res.json(articles);
+    } catch (error) {
+      console.error("Error fetching shared reporting articles:", error);
+      res.status(500).json({ message: "Failed to fetch shared reporting articles" });
+    }
+  });
+
   app.post("/api/articles", async (req, res) => {
     try {
       const validatedData = insertArticleSchema.parse(req.body);
