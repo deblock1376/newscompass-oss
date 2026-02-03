@@ -1266,7 +1266,8 @@ export default function AdminPage() {
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      onClick={() => {
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         if (confirm(`Are you sure you want to delete "${article.title}"? This cannot be undone.`)) {
                                           trackEvent('delete_article', 'admin');
                                           deleteArticleMutation.mutate(article.id);
@@ -1394,7 +1395,8 @@ export default function AdminPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               if (confirm(`Are you sure you want to delete "${source.name}"? This cannot be undone.`)) {
                                 deleteSourceMutation.mutate(source.id);
                               }
