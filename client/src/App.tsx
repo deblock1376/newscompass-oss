@@ -33,7 +33,7 @@ function Router() {
       <Route path="/authors" component={Authors} />
       <Route path="/author/:slug" component={Author} />
       <Route path="/admin" component={Admin} />
-      <Route path="/shared-reporting/:timestamp" component={SharedReportingArticle} />
+      <Route path="/shared-reporting/:slug" component={SharedReportingArticle} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -397,11 +397,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get shared reporting article by timestamp ID
-  app.get("/api/shared-reporting/:timestamp", async (req, res) => {
+  // Get shared reporting article by URL slug
+  app.get("/api/shared-reporting/:slug", async (req, res) => {
     try {
-      const { timestamp } = req.params;
-      const sourceUrl = `/shared-reporting/${timestamp}`;
+      const { slug } = req.params;
+      const sourceUrl = `/shared-reporting/${slug}`;
       const article = await storage.getArticleBySourceUrl(sourceUrl);
       if (!article) {
         return res.status(404).json({ message: "Shared reporting article not found" });
@@ -1176,13 +1176,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate a URL-friendly slug from the title
-      const baseSlug = title
+      let baseSlug = title
         .toLowerCase()
         .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
         .replace(/\s+/g, '-') // Replace spaces with hyphens
         .replace(/-+/g, '-') // Replace multiple hyphens with single
+        .replace(/^-/, '') // Remove leading hyphen
         .substring(0, 60) // Limit length
         .replace(/-$/, ''); // Remove trailing hyphen
+      
+      // Fallback if title produces empty slug
+      if (!baseSlug) {
+        baseSlug = 'shared-article';
+      }
       
       // Add a short unique suffix to avoid collisions
       const uniqueSuffix = Date.now().toString(36).slice(-4);

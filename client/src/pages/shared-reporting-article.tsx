@@ -125,14 +125,14 @@ function renderMarkdown(text: string): string {
 }
 
 export default function SharedReportingArticlePage() {
-  const [, params] = useRoute("/shared-reporting/:timestamp");
-  const timestamp = params?.timestamp;
+  const [, params] = useRoute("/shared-reporting/:slug");
+  const slug = params?.slug;
   
   const [showSourceManager, setShowSourceManager] = useState(false);
 
   const { data: article, isLoading, error } = useQuery<SharedReportingArticle>({
-    queryKey: ['/api/shared-reporting', timestamp],
-    enabled: !!timestamp,
+    queryKey: ['/api/shared-reporting', slug],
+    enabled: !!slug,
   });
 
   const handleOpenSourceManager = () => {
