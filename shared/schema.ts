@@ -561,15 +561,17 @@ Respond in JSON format:
 RECENT ARTICLES FROM MULTIPLE SOURCES:
 {{ARTICLES_JSON}}
 
+NOTE: Each article in the JSON above includes a "sourceUrl" field containing the direct link to the original article. USE THESE EXACT URLs when creating markdown links.
+
 INSTRUCTIONS:
 1. IDENTIFY THE DOMINANT TOPIC: Analyze all articles to find the issue, story, or theme that is being covered most frequently across different news organizations. Look for overlapping coverage, shared angles, and complementary perspectives.
 
 2. WRITE AN ORIGINAL ARTICLE: Create a 600-800 word article that:
    - Synthesizes the reporting from multiple sources into a cohesive narrative
-   - Cites specific sources with INLINE MARKDOWN LINKS using format: "According to [Source Name](article_url)..." or "as [Source Name reported](article_url)..."
+   - Cites specific sources with INLINE MARKDOWN LINKS using the sourceUrl from the JSON: "According to [Source Name](sourceUrl)..." or "as [Source Name reported](sourceUrl)..."
    - Provides context and connects the dots between different reports
    - Maintains journalistic objectivity and balance
-   - Includes direct attribution to original reporting with clickable links
+   - Includes direct attribution to original reporting with clickable links using the provided sourceUrl values
 
 3. STRUCTURE THE ARTICLE:
    - Compelling headline that captures the shared reporting angle
@@ -579,11 +581,11 @@ INSTRUCTIONS:
    - Closing with what to watch next
 
 4. CITE SOURCES PROPERLY:
-   - Reference the original newsroom by name WITH A MARKDOWN LINK to the original article URL
-   - Example: "According to [ProPublica](https://propublica.org/article/...)..." or "[The Marshall Project](https://marshallproject.org/...) found that..."
+   - Reference the original newsroom by name WITH A MARKDOWN LINK using the sourceUrl from the JSON data
+   - Use the exact sourceUrl value from each article's JSON: "According to [ProPublica](https://www.propublica.org/article/example)..." 
    - Include the article title when relevant
    - Never plagiarize - always attribute findings to the original reporter/newsroom
-   - IMPORTANT: Every source mention in the body should include a clickable link to the original article
+   - CRITICAL: Every source mention MUST include a markdown link [Source Name](sourceUrl) using the actual URL from the article's sourceUrl field
 
 Respond in JSON format:
 {
