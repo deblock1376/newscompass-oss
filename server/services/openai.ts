@@ -621,6 +621,75 @@ export async function generateBlueSkyPost(articles: Array<{
   }
 }
 
+export interface SharedReportingTopic {
+  id: string;
+  name: string;
+  description: string;
+  newsrooms: string[];
+  articleCount: number;
+  articleIds: string[];
+}
+
+export interface TopicDiscoveryResponse {
+  topics: SharedReportingTopic[];
+}
+
+/**
+ * Discovers topics from recent articles for shared reporting selection
+ */
+export async function discoverSharedReportingTopics(articles: Array<{
+  id: string;
+  title: string;
+  summary: string | null;
+  sourceName: string;
+  publishedAt: Date;
+  categories: string[];
+}>): Promise<TopicDiscoveryResponse> {
+  if (articles.length < 3) {
+    return { topics: [] };
+  }
+
+  const articlesForAnalysis = articles.slice(0, 50).map(article => ({
+    id: article.id,
+    title: article.title,
+    summary: article.summary ? article.summary.substring(0, 200) : '',
+    source: article.sourceName,
+    publishedAt: article.publishedAt.toISOString(),
+    categories: article.categories
+  }));
+
+  const promptTemplate = await storage.getPrompt('shared_reporting_topics');
+  const prompt = promptTemplate.replace('{{ARTICLES_JSON}}', JSON.stringify(articlesForAnalysis, null, 2));
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2000,
+      messages: [{ role: "user", content: prompt }],
+      system: "You are an experienced news editor identifying topics for shared reporting. Always respond with valid JSON."
+    });
+
+    const responseText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+    const result = JSON.parse(extractJSON(responseText));
+
+    return {
+      topics: Array.isArray(result.topics) 
+        ? result.topics.map((t: any, idx: number) => ({
+            id: t.id || `topic-${idx + 1}`,
+            name: String(t.name || 'Unnamed Topic'),
+            description: String(t.description || ''),
+            newsrooms: Array.isArray(t.newsrooms) ? t.newsrooms : [],
+            articleCount: Number(t.articleCount) || 0,
+            articleIds: Array.isArray(t.articleIds) ? t.articleIds : []
+          }))
+        : []
+    };
+  } catch (error) {
+    console.error('Error discovering shared reporting topics:', error);
+    return { topics: [] };
+  }
+}
+
 export interface SharedReportingResponse {
   title: string;
   content: string;

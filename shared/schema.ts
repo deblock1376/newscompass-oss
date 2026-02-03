@@ -605,5 +605,43 @@ Respond in JSON format:
 
 TONE: Professional, authoritative, and journalistically rigorous. Write as a news aggregator that adds value through synthesis, not just compilation.`,
     description: "Prompt for generating synthesized articles based on shared reporting across multiple newsrooms. Uses {{ARTICLES_JSON}} placeholder. Creates original content that cites sources appropriately."
+  },
+  shared_reporting_topics: {
+    text: `You are an experienced news editor analyzing recent coverage from multiple independent newsrooms to identify distinct topics for shared reporting.
+
+RECENT ARTICLES FROM MULTIPLE SOURCES:
+{{ARTICLES_JSON}}
+
+TASK: Identify 3-5 distinct topics that are being covered by multiple newsrooms. Look for:
+- Issues covered from different angles by 2+ news organizations
+- Stories with overlapping themes but unique perspectives
+- Topics with enough source material to synthesize into a shared reporting article
+
+For each topic, provide:
+- A clear topic name
+- A brief description of the coverage angle
+- Which newsrooms are covering it
+- How many articles relate to this topic
+
+Respond in JSON format:
+{
+  "topics": [
+    {
+      "id": "topic-1",
+      "name": "Clear topic name",
+      "description": "2-3 sentence description of what the shared coverage reveals",
+      "newsrooms": ["Newsroom 1", "Newsroom 2"],
+      "articleCount": 4,
+      "articleIds": ["id1", "id2", "id3", "id4"]
+    }
+  ]
+}
+
+IMPORTANT:
+- Prioritize topics with coverage from multiple different newsrooms
+- Avoid topics that only have one source
+- Make topic names specific and newsworthy, not generic
+- Order topics by quality of potential shared reporting (best first)`,
+    description: "Prompt for discovering topics from recent articles before generating shared reporting. Uses {{ARTICLES_JSON}} placeholder."
   }
 };

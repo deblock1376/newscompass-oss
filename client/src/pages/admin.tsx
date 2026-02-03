@@ -54,6 +54,20 @@ export default function AdminPage() {
   const [blueSkyContent, setBlueSkyContent] = useState<{ post: string; articleIds: string[]; collaborationMentioned: string } | null>(null);
   const [copiedBlueSky, setCopiedBlueSky] = useState(false);
   const [isSharedReportingOpen, setIsSharedReportingOpen] = useState(false);
+  const [isTopicSelectionOpen, setIsTopicSelectionOpen] = useState(false);
+  const [sharedReportingTopics, setSharedReportingTopics] = useState<Array<{
+    id: string;
+    name: string;
+    description: string;
+    newsrooms: string[];
+    articleCount: number;
+    articleIds: string[];
+  }>>([]);
+  const [selectedTopic, setSelectedTopic] = useState<{
+    id: string;
+    name: string;
+    articleIds: string[];
+  } | null>(null);
   const [sharedReportingContent, setSharedReportingContent] = useState<{
     title: string;
     content: string;
@@ -295,15 +309,43 @@ export default function AdminPage() {
     }
   };
 
-  const sharedReportingMutation = useMutation({
+  const discoverTopicsMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/admin/shared-reporting");
+      const response = await apiRequest("POST", "/api/admin/shared-reporting/topics");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setSharedReportingTopics(data.topics || []);
+      setSelectedTopic(null);
+      setIsTopicSelectionOpen(true);
+      if (!data.topics || data.topics.length === 0) {
+        toast({
+          title: "No Topics Found",
+          description: "Could not identify distinct topics from recent articles.",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to discover topics",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const sharedReportingMutation = useMutation({
+    mutationFn: async (params?: { topic?: string; articleIds?: string[] }) => {
+      const response = await apiRequest("POST", "/api/admin/shared-reporting", params || {});
       return response.json();
     },
     onSuccess: (data) => {
       setSharedReportingContent(data);
       setSharedReportingImageUrl("");
+      setIsTopicSelectionOpen(false);
       setIsSharedReportingOpen(true);
+      setSelectedTopic(null);
       toast({
         title: "Article Generated",
         description: `Found shared reporting on: ${data.topicIdentified}`,
@@ -898,12 +940,12 @@ export default function AdminPage() {
               <Button
                 variant="outline"
                 className="bg-purple-600 hover:bg-purple-700 text-white border-purple-600 hover:border-purple-700"
-                onClick={() => { trackEvent('generate_shared_reporting', 'admin', 'shared_reporting_button'); sharedReportingMutation.mutate(); }}
-                disabled={sharedReportingMutation.isPending}
+                onClick={() => { trackEvent('generate_shared_reporting', 'admin', 'shared_reporting_button'); discoverTopicsMutation.mutate(); }}
+                disabled={discoverTopicsMutation.isPending || sharedReportingMutation.isPending}
                 data-testid="button-shared-reporting"
               >
-                <Users className={`h-4 w-4 mr-2 ${sharedReportingMutation.isPending ? 'animate-pulse' : ''}`} />
-                {sharedReportingMutation.isPending ? "Analyzing..." : "Shared Reporting"}
+                <Users className={`h-4 w-4 mr-2 ${discoverTopicsMutation.isPending ? 'animate-pulse' : ''}`} />
+                {discoverTopicsMutation.isPending ? "Finding Topics..." : sharedReportingMutation.isPending ? "Generating..." : "Shared Reporting"}
               </Button>
               <Button
                 variant="outline"
@@ -2485,6 +2527,83 @@ export default function AdminPage() {
                   <Copy className="h-4 w-4 mr-2" />
                   Copy Post
                 </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Topic Selection Modal */}
+      <Dialog open={isTopicSelectionOpen} onOpenChange={setIsTopicSelectionOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-purple-600" />
+              Select a Topic for Shared Reporting
+            </DialogTitle>
+            <DialogDescription>
+              Choose a topic to generate a synthesized article from multiple newsroom coverage.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="mt-4 space-y-3 max-h-[60vh] overflow-y-auto">
+            {sharedReportingTopics.length === 0 ? (
+              <p className="text-muted-foreground text-center py-8">No topics found. Try again later.</p>
+            ) : (
+              sharedReportingTopics.map((topic) => (
+                <div
+                  key={topic.id}
+                  className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                    selectedTopic?.id === topic.id 
+                      ? 'border-purple-600 bg-purple-50 dark:bg-purple-950' 
+                      : 'hover:border-gray-400 dark:hover:border-gray-600'
+                  }`}
+                  onClick={() => setSelectedTopic({ id: topic.id, name: topic.name, articleIds: topic.articleIds })}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-base">{topic.name}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{topic.description}</p>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {topic.newsrooms.map((newsroom) => (
+                          <Badge key={newsroom} variant="outline" className="text-xs">
+                            {newsroom}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <Badge variant="secondary" className="ml-2 shrink-0">
+                      {topic.articleCount} articles
+                    </Badge>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsTopicSelectionOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (selectedTopic) {
+                  sharedReportingMutation.mutate({
+                    topic: selectedTopic.name,
+                    articleIds: selectedTopic.articleIds
+                  });
+                }
+              }}
+              className="bg-purple-600 hover:bg-purple-700"
+              disabled={!selectedTopic || sharedReportingMutation.isPending}
+            >
+              {sharedReportingMutation.isPending ? (
+                <>Generating...</>
+              ) : (
+                <>Generate Article</>
               )}
             </Button>
           </DialogFooter>

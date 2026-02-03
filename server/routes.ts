@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ArticleScraper } from "./services/scraper";
-import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost, generateSharedReportingArticle } from "./services/openai";
+import { curateArticles, analyzeCollaboration, generateNewsletter, analyzeAuthorCollaboration, generateBlueSkyPost, generateSharedReportingArticle, discoverSharedReportingTopics } from "./services/openai";
 import { generateBeatMap } from "./services/beatMap";
 import { processChat, generateSuggestedQueries } from "./services/chat";
 import { insertSourceSchema, insertArticleSchema, insertSectionSchema, chatQuerySchema, adminAuthSchema, reorderArticlesSchema, updateArticleImageSchema, updateArticleCategoriesSchema, updateArticleTitleSchema, setSectionArticleOrderSchema } from "@shared/schema";
@@ -980,13 +980,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Discover topics for shared reporting selection
+  app.post("/api/admin/shared-reporting/topics", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      // Get allowed source IDs (filter out hidden sections)
+      const allSources = await storage.getSources();
+      const allSections = await storage.getSections();
+      
+      const hiddenSectionIds = allSections.filter(s => s.hidden).map(s => s.id);
+      const ajpSection = allSections.find(s => s.slug === 'ajp');
+      const ajpSectionId = ajpSection?.id;
+      
+      const allowedSourceIds: string[] = [];
+      for (const source of allSources) {
+        const sourceSections = await storage.getSectionsBySource(source.id);
+        if (ajpSectionId && sourceSections.some(section => section.id === ajpSectionId)) {
+          continue;
+        }
+        if (sourceSections.length === 0) {
+          allowedSourceIds.push(source.id);
+        } else {
+          const hasNonHiddenSection = sourceSections.some(section => !hiddenSectionIds.includes(section.id));
+          if (hasNonHiddenSection) {
+            allowedSourceIds.push(source.id);
+          }
+        }
+      }
+
+      const articles = await storage.getArticles({
+        limit: 50,
+        daysBack: 7,
+        sourceIds: allowedSourceIds
+      });
+
+      if (articles.length < 3) {
+        return res.status(400).json({
+          message: "Not enough articles available. Need at least 3 articles from the past 7 days."
+        });
+      }
+
+      const articlesWithSourceNames = await Promise.all(
+        articles.map(async article => ({
+          ...article,
+          sourceName: await storage.getSourceName(article.sourceId)
+        }))
+      );
+
+      const topicsResult = await discoverSharedReportingTopics(
+        articlesWithSourceNames.map(article => ({
+          id: article.id,
+          title: article.title,
+          summary: article.summary,
+          sourceName: article.sourceName,
+          publishedAt: article.publishedAt ? new Date(article.publishedAt) : new Date(),
+          categories: article.categories || []
+        }))
+      );
+
+      res.json(topicsResult);
+    } catch (error) {
+      console.error('Error discovering shared reporting topics:', error);
+      res.status(500).json({ message: "Failed to discover topics" });
+    }
+  });
+
   // Generate shared reporting article from recent headlines
   app.post("/api/admin/shared-reporting", async (req, res) => {
     if (!req.session.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
 
-    console.log('Shared reporting article generation endpoint hit');
+    const { topic, articleIds } = req.body;
+    console.log('Shared reporting article generation endpoint hit', { topic, articleIds: articleIds?.length });
     
     try {
       // Filter out sources from hidden sections - only use main feed sources
@@ -1023,7 +1092,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       console.log('Getting recent articles for shared reporting...');
-      const articles = await storage.getArticles(filters);
+      let articles = await storage.getArticles(filters);
+      
+      // If specific articleIds provided, filter to only those articles
+      if (articleIds && Array.isArray(articleIds) && articleIds.length > 0) {
+        articles = articles.filter(a => articleIds.includes(a.id));
+        console.log('Filtered to selected articles:', articles.length);
+      }
+      
       console.log('Found articles:', articles.length);
       
       if (articles.length < 3) {
@@ -1058,6 +1134,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({
           message: "Failed to generate shared reporting article. Please try again."
         });
+      }
+
+      // If a topic was specified, use that as the identified topic
+      if (topic) {
+        sharedReportingResult.topicIdentified = topic;
       }
 
       res.json(sharedReportingResult);
