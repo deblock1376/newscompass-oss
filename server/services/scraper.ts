@@ -189,7 +189,7 @@ export class ArticleScraper {
       publishedAt,
       categories: Array.isArray(categories) ? categories : [],
       imageUrl,
-      showImage: false // Default to hidden until admin enables
+      showImage: !!imageUrl // Show image by default if one exists
     };
   }
 
@@ -307,7 +307,7 @@ export class ArticleScraper {
         publishedAt,
         categories: Array.isArray(categories) ? categories : [],
         imageUrl,
-        showImage: false,
+        showImage: !!imageUrl, // Show image by default if one exists
       };
     } catch (error) {
       console.error(`Error scraping URL ${url}:`, error);
