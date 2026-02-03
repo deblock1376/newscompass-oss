@@ -1175,12 +1175,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Generate a URL-friendly slug from the title
+      const baseSlug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+        .replace(/\s+/g, '-') // Replace spaces with hyphens
+        .replace(/-+/g, '-') // Replace multiple hyphens with single
+        .substring(0, 60) // Limit length
+        .replace(/-$/, ''); // Remove trailing hyphen
+      
+      // Add a short unique suffix to avoid collisions
+      const uniqueSuffix = Date.now().toString(36).slice(-4);
+      const slug = `${baseSlug}-${uniqueSuffix}`;
+
       const article = await storage.createArticle({
         title,
         summary: summary || null,
         content,
         sourceId: sharedReportingSource.id,
-        sourceUrl: `/shared-reporting/${Date.now()}`,
+        sourceUrl: `/shared-reporting/${slug}`,
         categories: Array.isArray(categories) ? categories : [],
         imageUrl: imageUrl || null,
         showImage: !!imageUrl,
