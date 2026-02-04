@@ -15,7 +15,7 @@ import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GripVertical, LogOut, Calendar, ExternalLink, Image as ImageIcon, Trash2, Plus, RefreshCcw, Edit, Globe, Tags, Sparkles, Mail, Copy, Check, Pencil, X, Users, Settings, Palette } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Article, type Source, type Section, type AiPrompt, type SiteConfig, type Category, DEFAULT_AI_PROMPTS } from "@shared/schema";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow, format, subDays } from "date-fns";
 import SourceManagerModal from "@/components/source-manager-modal";
 import { useToast } from "@/hooks/use-toast";
 import { useSources } from "@/hooks/use-sources";
@@ -1123,21 +1123,30 @@ export default function AdminPage() {
                           <CardContent className="p-4">
                             <div className="flex items-start gap-4">
                               <div className="flex items-center gap-2">
-                                <Checkbox
-                                  checked={selectedArticleIds.has(article.id)}
-                                  onCheckedChange={(checked) => {
-                                    const newSelected = new Set(selectedArticleIds);
-                                    if (checked) {
-                                      newSelected.add(article.id);
-                                    } else {
-                                      newSelected.delete(article.id);
-                                    }
-                                    setSelectedArticleIds(newSelected);
-                                  }}
-                                  onClick={(e) => e.stopPropagation()}
-                                  data-testid={`checkbox-select-article-${article.id}`}
-                                  className="mt-1"
-                                />
+                                {(() => {
+                                  const thirtyDaysAgo = subDays(new Date(), 30);
+                                  const articleDate = article.publishedAt ? new Date(article.publishedAt) : null;
+                                  const isWithin30Days = articleDate && articleDate >= thirtyDaysAgo;
+                                  return (
+                                    <Checkbox
+                                      checked={selectedArticleIds.has(article.id)}
+                                      onCheckedChange={(checked) => {
+                                        const newSelected = new Set(selectedArticleIds);
+                                        if (checked) {
+                                          newSelected.add(article.id);
+                                        } else {
+                                          newSelected.delete(article.id);
+                                        }
+                                        setSelectedArticleIds(newSelected);
+                                      }}
+                                      onClick={(e) => e.stopPropagation()}
+                                      data-testid={`checkbox-select-article-${article.id}`}
+                                      className="mt-1"
+                                      disabled={!isWithin30Days}
+                                      title={!isWithin30Days ? "Only articles from the past 30 days can be selected for shared reports" : undefined}
+                                    />
+                                  );
+                                })()}
                                 <div
                                   {...provided.dragHandleProps}
                                   className="mt-1 text-muted-foreground hover:text-primary cursor-grab active:cursor-grabbing"
