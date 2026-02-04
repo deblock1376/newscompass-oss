@@ -1289,6 +1289,11 @@ export default function AdminPage() {
                                           {formatDistanceToNow(new Date(article.publishedAt), { addSuffix: true })}
                                         </div>
                                       )}
+                                      {article.sourceId && sources && (
+                                        <Badge variant="outline" className="text-xs">
+                                          {sources.find(s => s.id === article.sourceId)?.name || "Unknown"}
+                                        </Badge>
+                                      )}
                                     </div>
                                     
                                     {article.summary && (
