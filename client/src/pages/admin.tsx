@@ -1041,7 +1041,7 @@ export default function AdminPage() {
                   <SelectContent>
                     <SelectItem value="all">All Topics</SelectItem>
                     {dbCategories?.map((category) => (
-                      <SelectItem key={category.id} value={category.slug} data-testid={`category-filter-${category.slug}`}>
+                      <SelectItem key={category.id} value={category.name} data-testid={`category-filter-${category.slug}`}>
                         {category.emoji} {category.name}
                       </SelectItem>
                     ))}
