@@ -87,6 +87,8 @@ export default function AdminPage() {
   });
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategoryForm, setNewCategoryForm] = useState({ name: "", slug: "", emoji: "📰", color: "#6b7280" });
+  const [selectedArticleIds, setSelectedArticleIds] = useState<Set<string>>(new Set());
+  const [isGeneratingFromSelected, setIsGeneratingFromSelected] = useState(false);
   const { toast } = useToast();
 
   // Check if already authenticated on page load
@@ -1024,9 +1026,73 @@ export default function AdminPage() {
           <div>
             <h2 className="text-lg font-semibold mb-2">Manage Articles</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              View and manage imported articles. Use the Article Order tab to reorder articles within sections.
+              View and manage imported articles. Select articles with checkboxes to generate a shared report.
             </p>
           </div>
+
+          {/* Selected Articles Bar */}
+          {selectedArticleIds.size > 0 && (
+            <Card className="mb-4 bg-primary/5 border-primary/20">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Badge variant="secondary" className="text-sm">
+                      {selectedArticleIds.size} article{selectedArticleIds.size !== 1 ? 's' : ''} selected
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedArticleIds(new Set())}
+                    >
+                      Clear selection
+                    </Button>
+                  </div>
+                  <Button
+                    onClick={async () => {
+                      if (selectedArticleIds.size < 2) {
+                        toast({
+                          title: "Not enough articles",
+                          description: "Please select at least 2 articles to generate a shared report.",
+                          variant: "destructive"
+                        });
+                        return;
+                      }
+                      setIsGeneratingFromSelected(true);
+                      try {
+                        const response = await apiRequest("POST", "/api/admin/shared-reporting", {
+                          articleIds: Array.from(selectedArticleIds)
+                        });
+                        const data = await response.json();
+                        if (!response.ok) {
+                          throw new Error(data.message || "Failed to generate shared report");
+                        }
+                        setSharedReportingContent(data);
+                        setIsSharedReportingOpen(true);
+                        setSelectedArticleIds(new Set());
+                        toast({
+                          title: "Shared Report Generated",
+                          description: `Generated report from ${selectedArticleIds.size} selected articles.`
+                        });
+                      } catch (error: any) {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to generate shared report",
+                          variant: "destructive"
+                        });
+                      } finally {
+                        setIsGeneratingFromSelected(false);
+                      }
+                    }}
+                    disabled={isGeneratingFromSelected || selectedArticleIds.size < 2}
+                    className="gap-2"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {isGeneratingFromSelected ? "Generating..." : "Generate Shared Report"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
         {isLoading ? (
           <div className="text-center py-8">Loading articles...</div>
@@ -1056,11 +1122,28 @@ export default function AdminPage() {
                         >
                           <CardContent className="p-4">
                             <div className="flex items-start gap-4">
-                              <div
-                                {...provided.dragHandleProps}
-                                className="mt-1 text-muted-foreground hover:text-primary cursor-grab active:cursor-grabbing"
-                              >
-                                <GripVertical className="h-5 w-5" />
+                              <div className="flex items-center gap-2">
+                                <Checkbox
+                                  checked={selectedArticleIds.has(article.id)}
+                                  onCheckedChange={(checked) => {
+                                    const newSelected = new Set(selectedArticleIds);
+                                    if (checked) {
+                                      newSelected.add(article.id);
+                                    } else {
+                                      newSelected.delete(article.id);
+                                    }
+                                    setSelectedArticleIds(newSelected);
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  data-testid={`checkbox-select-article-${article.id}`}
+                                  className="mt-1"
+                                />
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="mt-1 text-muted-foreground hover:text-primary cursor-grab active:cursor-grabbing"
+                                >
+                                  <GripVertical className="h-5 w-5" />
+                                </div>
                               </div>
                               
                               {article.imageUrl && (
