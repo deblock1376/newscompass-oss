@@ -10,6 +10,7 @@ export const sources = pgTable("sources", {
   rssUrl: text("rss_url"),
   categories: text("categories").array().default([]),
   isActive: varchar("is_active").default("true"),
+  priority: integer("priority").default(1),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -89,6 +90,7 @@ export const siteConfig = pgTable("site_config", {
   primaryColor: text("primary_color").default("#22c55e"),
   setupCompleted: boolean("setup_completed").default(false),
   sourceDiversity: boolean("source_diversity").default(true),
+  maxArticlesPerSource: integer("max_articles_per_source"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
