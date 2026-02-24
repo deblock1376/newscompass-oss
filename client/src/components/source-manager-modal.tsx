@@ -159,8 +159,10 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
 
   const testConnectionMutation = useMutation({
     mutationFn: async (url: string) => {
-      const response = await fetch(url, { method: "HEAD", mode: "no-cors" });
-      return response;
+      const response = await apiRequest("POST", "/api/admin/test-url", { url });
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || "Could not reach URL");
+      return data;
     },
     onSuccess: () => {
       toast({
@@ -168,10 +170,10 @@ export default function SourceManagerModal({ isOpen, onClose, editingSource }: S
         description: "Connection test successful",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
-        title: "Warning",
-        description: "Could not verify connection (this may be due to CORS restrictions)",
+        title: "Connection failed",
+        description: error.message || "Could not reach the URL",
         variant: "destructive",
       });
     },

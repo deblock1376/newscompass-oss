@@ -757,6 +757,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  app.post("/api/admin/test-url", async (req, res) => {
+    if (!req.session.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const { url } = req.body;
+    if (!url || typeof url !== "string") {
+      return res.status(400).json({ success: false, error: "URL is required" });
+    }
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      let response: Response;
+      try {
+        response = await fetch(url, { method: "HEAD", signal: controller.signal });
+      } catch {
+        response = await fetch(url, { method: "GET", signal: controller.signal });
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (response.ok || response.status === 405) {
+        return res.json({ success: true });
+      }
+      return res.json({ success: false, error: `HTTP ${response.status}` });
+    } catch (error: any) {
+      return res.json({ success: false, error: error.message || "Could not reach URL" });
+    }
+  });
+
   // AI Prompts routes (admin-only)
   app.get("/api/admin/prompts", async (req, res) => {
     if (!req.session.isAdmin) {
