@@ -90,6 +90,7 @@ export default function AdminPage() {
   const [selectedArticleIds, setSelectedArticleIds] = useState<Set<string>>(new Set());
   const [isGeneratingFromSelected, setIsGeneratingFromSelected] = useState(false);
   const [articleCategoryFilter, setArticleCategoryFilter] = useState<string>("all");
+  const [articlePublisherFilter, setArticlePublisherFilter] = useState<string>("all");
   const { toast } = useToast();
 
   // Check if already authenticated on page load
@@ -1033,7 +1034,21 @@ export default function AdminPage() {
             </div>
             <div className="flex flex-col items-end gap-1">
               <div className="flex items-center gap-2">
-                <Label htmlFor="article-category-filter" className="text-sm whitespace-nowrap">Filter by topic:</Label>
+                <Label htmlFor="article-publisher-filter" className="text-sm whitespace-nowrap">Publisher:</Label>
+                <Select value={articlePublisherFilter} onValueChange={setArticlePublisherFilter}>
+                  <SelectTrigger id="article-publisher-filter" className="w-[180px]" data-testid="select-article-publisher-filter">
+                    <SelectValue placeholder="All Publishers" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Publishers</SelectItem>
+                    {sources?.map((source) => (
+                      <SelectItem key={source.id} value={source.id} data-testid={`publisher-filter-${source.id}`}>
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Label htmlFor="article-category-filter" className="text-sm whitespace-nowrap">Topic:</Label>
                 <Select value={articleCategoryFilter} onValueChange={setArticleCategoryFilter}>
                   <SelectTrigger id="article-category-filter" className="w-[180px]" data-testid="select-article-category-filter">
                     <SelectValue placeholder="All Topics" />
@@ -1048,7 +1063,7 @@ export default function AdminPage() {
                   </SelectContent>
                 </Select>
               </div>
-              {articleCategoryFilter !== "all" && (
+              {(articleCategoryFilter !== "all" || articlePublisherFilter !== "all") && (
                 <span className="text-xs text-muted-foreground">Drag to reorder is disabled while filtering</span>
               )}
             </div>
@@ -1135,11 +1150,12 @@ export default function AdminPage() {
                 >
                   {articles
                     .filter((article) => {
+                      if (articlePublisherFilter !== "all" && article.sourceId !== articlePublisherFilter) return false;
                       if (articleCategoryFilter === "all") return true;
                       return article.categories?.includes(articleCategoryFilter);
                     })
                     .map((article, index) => (
-                    <Draggable key={article.id} draggableId={article.id} index={index} isDragDisabled={articleCategoryFilter !== "all"}>
+                    <Draggable key={article.id} draggableId={article.id} index={index} isDragDisabled={articleCategoryFilter !== "all" || articlePublisherFilter !== "all"}>
                       {(provided, snapshot) => (
                         <Card
                           ref={provided.innerRef}
